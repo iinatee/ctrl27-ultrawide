@@ -1,0 +1,520 @@
+/* ctrl27-ultrawide: an add-on for the CTRL 27 skin for Football Manager 27.
+   Layout fixes for wide (21:9) screens, and interface fixes that apply at any size.
+   Each block stands alone; delete one to put that screen back. Some blocks style elements that patch_bundles.py adds;
+   they do nothing without it. */
+
+/* Squad Planner, Position view: FM fixes the pitch column at 400px and the pitch at 344px tall. */
+.recruitment-squad-planner-pitch-column {
+  width: 580px;
+}
+
+.recruitment-squad-planner-pitch-content {
+  max-height: 500px;
+}
+
+/* Player profile, Overview (large interface layout, used at this screen size).
+   Attributes: narrower columns, so each value sits next to its name instead of across the panel.
+   The width they give up goes to the status cards and polygon, and to the right-hand column,
+   which now holds Tactical Effectiveness, Traits and Bans together. */
+.ctrl-player-profile-ui-large .ctrl-profile-middle > .ctrl-profile-attributes {
+  width: 880px;
+  max-width: 880px;
+  flex-grow: 0;
+}
+
+.ctrl-player-profile-ui-large .ctrl-profile-middle > .ctrl-profile-info {
+  width: 540px;
+  max-width: 540px;
+}
+
+.ctrl-player-profile-ui-large .ctrl-profile-middle > .ctrl-profile-report-column {
+  width: 400px;
+  max-width: none;
+  flex-grow: 1;
+}
+
+.ctrl-player-profile-ui-large .ctrl-profile-report-compact {
+  display: none;
+}
+
+.ctrl-player-profile-ui-large .ctrl-profile-report-regular {
+  display: flex;
+}
+
+/* Player profile attributes: room for all ten Technical rows and the four Set Pieces rows without scrolling.
+   The Key / Preferable legend under the attributes is dropped to make the room; the row colours still show it. */
+.ctrl-profile-attributes .attributes-key-ip {
+  display: none;
+}
+
+.ctrl-profile-attribute-column #Technical,
+.ctrl-profile-attribute-column #Setpieces {
+  flex-shrink: 0;
+}
+
+/* Training > Individual: FM gives Technical, Mental and Physical a third of the panel each, which leaves every
+   value far from its name. Keep each block compact so values sit next to their names. */
+#NotGoalkeeper #TechnicalFrame,
+#NotGoalkeeper #SetPiecesFrame,
+#NotGoalkeeper #MentalsFrame,
+#NotGoalkeeper #PhysicalFrame,
+#NotGoalkeeper #GK_Rating {
+  max-width: 360px;
+}
+
+/* Training > Individual: a wider player list (it now has more columns), leaving a narrower details panel. */
+#ViewContent #frame > .width-30-percent {
+  width: 44%;
+}
+
+/* Training > Individual: Praise Training and Criticise Training, between the positions and the training options.
+   FM shows them only when the action is available for the player. */
+.ctrl-training-feedback-actions {
+  flex-grow: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 30px;
+}
+
+/* Same size as each other and as the training dropdowns, level with them. */
+.ctrl-training-feedback-action {
+  flex-shrink: 0;
+  width: 340px;
+  height: 32px;
+  margin-bottom: 46px;
+}
+
+.ctrl-training-feedback-action Button,
+.ctrl-training-feedback-action SIButton {
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding-left: 12px;
+  padding-right: 12px;
+  justify-content: center;
+  border-radius: 4px;
+  border-width: 1px;
+  border-color: var(--ctrl-tile-border-grey);
+  background-color: var(--colours-alpha-light-12);
+}
+
+.ctrl-training-feedback-action Button:hover,
+.ctrl-training-feedback-action SIButton:hover {
+  background-color: var(--colours-alpha-light-20);
+}
+
+/* Header bookmarks: all of them, as text tabs in the space after the section tabs, set apart by a divider.
+   Labels need "Show bookmark labels" switched on in the bookmarks settings; the icons are hidden. */
+#SecondaryNavigationBarTabs {
+  flex-grow: 0;
+}
+
+.tile-mockups-navigation-hi-res-bookmarks-secondary-nav {
+  flex-grow: 1;
+  flex-shrink: 1;
+  justify-content: flex-start;
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left-width: 1px;
+  border-left-color: var(--ctrl-tile-border-grey);
+}
+
+.tile-mockups-navigation-hi-res-bookmarks-secondary-nav ContextShortcutsElement,
+.tile-mockups-navigation-hi-res-bookmarks-secondary-nav NavigationFocusser,
+.tile-mockups-navigation-hi-res-bookmarks-secondary-nav ComponentElement,
+.tile-mockups-navigation-hi-res-bookmarks-secondary-nav SIStyleSetter,
+#BookmarksList {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.bookmarks-area-large-width,
+.bookmarks-area-standard-width {
+  max-width: none;
+}
+
+/* The game sets the icon's size and display itself, so it is taken out of the layout and made invisible instead. */
+.bookmarks-button #BookmarkImage {
+  display: none;
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  margin-right: 0;
+}
+
+/* Bookmarks look exactly like the section tabs beside them: same text size, colour, spacing and hover. */
+.bookmarks-button,
+.bookmarks-button:hover {
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: var(--padding-padding-6);
+  padding-right: var(--padding-padding-6);
+  background-color: rgba(0, 0, 0, 0);
+  border-width: 0;
+}
+
+.bookmarks-button .bookmark-label {
+  margin-left: 0;
+  padding-top: var(--global-padding-extra-small);
+  font-size: var(--body-md-size);
+  -unity-font-definition: var(--body-md-family);
+  -unity-font-style: normal;
+  color: var(--global-text-primary);
+  opacity: 0.75;
+  transition-property: color, opacity;
+  transition-duration: 0.15s, 0.15s;
+  transition-timing-function: ease, ease;
+}
+
+.bookmarks-button:hover .bookmark-label {
+  color: var(--colours-brand-foundation-white);
+  opacity: 1;
+}
+
+#BookmarksText {
+  display: none;
+}
+
+/* Messages: the open message and the one under the mouse are easy to tell apart. */
+.tool-messages-list .message-last-selected {
+  background-color: rgba(217, 232, 237, 0.10);
+  border-left-width: 3px;
+  border-left-color: var(--ctrl-primary);
+}
+
+.portal-messages-item-default-style-unread-property-1-message-property-2-default:hover {
+  background-color: rgba(217, 232, 237, 0.06);
+}
+
+.tool-messages-list .message-last-selected:hover {
+  background-color: rgba(217, 232, 237, 0.13);
+}
+
+/* Table row checkboxes (Staff and other tables): the skin's zero-width thin borders hid them. */
+.streamed-table__checkbox {
+  border-width: 1.5px;
+  border-radius: 3px;
+  border-color: rgba(217, 232, 237, 0.45);
+}
+
+/* Club > Responsibilities: each responsibility on one line (name, then description), with less padding,
+   so each section needs far less scrolling. */
+.delegation_containment #ResponsMainBlock {
+  flex-direction: row;
+  align-items: center;
+}
+
+.delegation_containment #RespNameText {
+  width: 460px;
+  flex-shrink: 0;
+  margin-right: 16px;
+}
+
+.delegation_containment #RespDescription {
+  flex-grow: 1;
+  flex-shrink: 1;
+}
+
+.delegation_containment #Horizontal1 {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* Tile contrast: grey borders on tiles, cards and panels, a touch more fill, and clearer row dividers. */
+:root {
+  --ctrl-tile-border-grey: rgba(150, 156, 163, 0.45);
+  --ctrl-glass-base: rgba(217, 232, 237, 0.035);
+  --ctrl-glass-border: var(--ctrl-tile-border-grey);
+  --tiles-border-default: var(--ctrl-tile-border-grey);
+  --layout-modules-tiles-border-color: var(--ctrl-tile-border-grey);
+  --layout-modules-block-border-colour: var(--ctrl-tile-border-grey);
+  --layout-ui-cards-dark-border: var(--ctrl-tile-border-grey);
+  --layout-ui-cards-light-border: var(--ctrl-tile-border-grey);
+  --layout-ui-tiles-light-border: var(--ctrl-tile-border-grey);
+  --layout-dividers-surface: rgba(150, 156, 163, 0.16);
+}
+
+/* Player profile preview (hover card): the Key / Preferable legend overlaps the attributes panel's border. */
+Tooltip .attributes-key-ip {
+  display: none;
+}
+
+/* Facilities tiles (Club overview, press conferences and elsewhere): the rating labels were capped at 160px and cut off
+   ("State of the art training ..."), although the tile has room for them. */
+#stadium > #container > .max-width-160,
+#training > #container > .max-width-160,
+#youth > #container > .max-width-160,
+#corporate > #container > .max-width-160 {
+  max-width: none;
+  flex-shrink: 1;
+}
+#stadium > #container > #name-container,
+#training > #container > #name-container,
+#youth > #container > #name-container,
+#corporate > #container > #name-container {
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+/* Conversations: a wider reply panel in full-screen meetings and press conferences (475px), so answers read in fewer lines. */
+.fullscreen-meeting-with-larger-speakto .speakto-size {
+  width: 640px;
+}
+
+/* Smoother buttons: hover and press colours fade over a tenth of a second instead of switching instantly.
+   Only colours animate and only when they change, so it costs nothing while the screen is idle. Table rows are left alone:
+   they are recycled while scrolling and would shimmer. */
+.sibutton {
+  transition-property: background-color, border-color;
+  transition-duration: 0.1s, 0.1s;
+  transition-timing-function: ease-out, ease-out;
+}
+
+/* Team meetings, private chats and press conferences: player and journalist tiles are a little wider so the mood label
+   ("Expressionless", "Slightly Positive", "Very Negative") reads in full instead of being cut off. The game fixes the
+   tile and label widths, so a minimum width is used to widen them. */
+#tiles-players-meetings.tiles-players-meetings--type-standard {
+  min-width: 156px;
+}
+#tiles-players-meetings #player TemplateContainer {
+  min-width: 140px;
+}
+.meeting-tiles-base {
+  width: 220px;
+}
+.meeting-tiles-base #NonPlayerInfo TemplateContainer {
+  min-width: 140px;
+}
+
+/* Fixture schedule: the match card no longer cuts club names short (long names ended in "..."). */
+.fixture-card-team-name { max-width: 40%; }
+
+/* Finances overview: the four graphs are a little shorter, so the income and expenditure breakdowns show every row. */
+.silinechart.fm-finance-graph-overal { height: 84px; min-height: 84px; }
+.silinechart.fm-finance-graph-projections { height: 60px; min-height: 60px; }
+.silinechart.fm-finance-graph-income, .silinechart.fm-finance-graph-expenditures { height: 88px; min-height: 88px; }
+.finance-tables { max-height: 320px; }
+
+/* Board and supporter feedback on tactics: the five areas sit side by side as columns instead of one long list. */
+.card-states-match-feedback-board-past-tab-highlights #main-block-container .unity-scroll-view__content-container { flex-direction: row; flex-wrap: wrap; }
+.card-states-match-feedback-board-past-tab-highlights #main-block-container .unity-scroll-view__content-container > TemplateContainer { display: none; }
+.card-states-match-feedback-board-past-tab-highlights #formation,
+.card-states-match-feedback-board-past-tab-highlights #build-up-play,
+.card-states-match-feedback-board-past-tab-highlights #entertainment,
+.card-states-match-feedback-board-past-tab-highlights #attacking,
+.card-states-match-feedback-board-past-tab-highlights #defending { width: 20%; padding-right: 16px; padding-left: 16px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.12); }
+.card-states-match-feedback-board-past-tab-highlights #formation { border-left-width: 0; padding-left: 0; }
+.card-states-match-feedback-board-past-tab-highlights #supporters { flex-grow: 1; }
+
+/* Contract clauses: an inactive clause's note ("This release clause remains inactive unless...") no longer runs over the
+   row below. The clause name gets the room it needs, and the note sits on one line, in smaller type, beneath the value. */
+#HeightContainer.max-height-32 { max-height: none; }
+#HeightContainer > .justify-content-center { flex-grow: 0; flex-shrink: 1; max-width: 55%; }
+#HeightContainer #AdditionalInfo { font-size: 12px; white-space: nowrap; }
+
+/* Player profile > Transfer: "Loan status" shows its value in full instead of "Unavaila...". */
+#Transfer > #LoanStatus { flex-grow: 1; }
+#Transfer > #LoanStatus #text { flex-shrink: 0; min-width: 160px; overflow: visible; text-overflow: clip; }
+#Transfer > #LoanStatus SIStyleSetter, #Transfer > #LoanStatus > #LoanStatus { flex-shrink: 0; }
+
+/* Player profile > Personal: the hierarchy and social-group explanations show in full instead of stopping at one line. */
+#HierarchyInfluenceChangeStringText, #SocialGroupDetailsDescText { white-space: normal; flex-shrink: 0; overflow: visible; text-overflow: clip; max-height: none; }
+
+/* Post-match tunnel interview and press conferences: the reply panel is 640px even when FM doesn't mark the screen as a
+   full-screen meeting (post-match it was 312px, so every answer wrapped over four or five lines). */
+#TunnelInterviewPanel .speakto-size, #PressConferenceCard .speakto-size { width: 640px; }
+
+/* Player profile footedness: FM draws six steps, each at least 10px wide with 3px gaps (75px), but the skin's
+   meter is 65px and clips the sixth step, so a very strong foot never shows a full bar. Wider meter, steps share it. */
+.ctrl-profile-physical-details .ctrl-profile-foot-meter {
+  width: 96px;
+  min-width: 96px;
+}
+
+.ctrl-profile-foot-meter .stepper-step {
+  width: auto;
+  min-width: 0;
+  flex-grow: 1;
+  flex-shrink: 1;
+  height: 5px;
+  margin-right: 2px;
+}
+
+.ctrl-profile-foot-meter .stepper-step--last {
+  margin-right: 0;
+}
+
+/* Player profile footedness: each foot's number after its bar, in the attribute colours. The bar and the number say what
+   FM's word ("Reasonable", "Very Strong") said, and with all three the row was too wide for the card: the word ran over
+   the "Left Foot" / "Right Foot" label. So the word goes and the label keeps its room. */
+.ctrl-profile-physical-details .ctrl-profile-foot-value > #frame {
+  display: none;
+}
+
+.ctrl-profile-physical-details .ctrl-profile-foot > .ctrl-profile-detail-label {
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+
+.ctrl-profile-physical-details .ctrl-profile-foot-value .ctrl-profile-foot-meter {
+  margin-left: 0;
+}
+
+.ctrl-profile-foot-value .ctrl-profile-foot-number {
+  min-width: 22px;
+  margin-left: 8px;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ctrl-profile-foot-number-text {
+  font-size: var(--typography-size-13);
+  -unity-text-align: middle-right;
+}
+
+/* Player profile traits: with no traits the panel keeps its title and says so (the rows are added in the bundle). */
+.ctrl-profile-traits-empty {
+  align-self: stretch;
+}
+
+.ctrl-profile-traits-empty .ctrl-profile-traits-none {
+  color: var(--global-text-secondary);
+  font-size: var(--typography-size-12);
+}
+
+/* Attribute colours, players and staff alike: both use FM's eight rating bands (the staff words), on the skin's own two
+   colours: the low bands sit in the navy-blue family of its surfaces (slate, steel, blue, pale blue), the middle is
+   white, and the top bands warm into its yellow, so 20 is exactly the skin's accent (#fbc500). */
+.coaching-rating-unsuited, .coaching-rating-unsuited-text-colour { color: rgb(88, 104, 136); }
+.coaching-rating-reasonable, .coaching-rating-reasonable-text-colour { color: rgb(90, 130, 200); }
+.coaching-rating-competent, .coaching-rating-competent-text-colour { color: rgb(80, 160, 240); }
+.coaching-rating-average, .coaching-rating-average-text-colour { color: rgb(150, 200, 250); }
+.coaching-rating-good, .coaching-rating-good-text-colour { color: rgb(235, 242, 250); }
+.coaching-rating-very-good, .coaching-rating-very-good-text-colour { color: rgb(255, 228, 140); }
+.coaching-rating-outstanding, .coaching-rating-outstanding-text-colour { color: rgb(253, 208, 60); }
+.coaching-rating-elite, .coaching-rating-elite-text-colour { color: rgb(251, 197, 0); }
+
+.coaching-rating-none, .coaching-rating-unsuited, .coaching-rating-reasonable, .coaching-rating-competent,
+.coaching-rating-average, .coaching-rating-good, .coaching-rating-very-good, .coaching-rating-outstanding,
+.coaching-rating-elite {
+  background-color: rgba(0, 0, 0, 0);
+  border-color: rgba(0, 0, 0, 0);
+  -unity-font-style: bold;
+}
+
+/* The player attribute number's frame (AttributeBadge): no outline. */
+.data_display-string-thematic-accent.min-width-28px {
+  border-width: 0;
+  background-color: rgba(0, 0, 0, 0);
+}
+
+/* Staff search: the word bands' number ranges under the attribute filter (text added in the bundle). */
+.ctrl-staff-filter-ranges {
+  color: var(--global-text-secondary);
+  font-size: var(--typography-size-12);
+  margin-top: 4px;
+  white-space: normal;
+}
+
+/* Conversation replies: a visible outline on every option, brighter on hover. */
+#SpeakToOptionalActionButton #DataContainer,
+#SpeakToOptionalActionButton #GenericDropdown,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-secondary,
+#SpeakToMeetingAnswerActionButton #GenericDropdown,
+#SpeakToResponseActionButton #GenericDropdown,
+#AdditionalActionsFocusser .buttons-button-secondary-default,
+.speakto-button-interaction-additional-choices-dropdown,
+.speakto-to-dropdown .si-dropdown__selection-field,
+#SpeakToActionButton #action-button {
+  border-width: 1px;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+#SpeakToOptionalActionButton #StandardButton:hover:enabled #DataContainer,
+#SpeakToOptionalActionButton #GenericDropdown:hover:enabled,
+#SpeakToMeetingAnswerActionButton #GenericDropdown:hover:enabled,
+#SpeakToResponseActionButton #GenericDropdown:hover:enabled,
+#AdditionalActionsFocusser .buttons-button-secondary-default:hover:enabled,
+#SpeakToActionButton #action-button:hover:enabled {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+#SpeakToOptionalActionButton #SimpleButton #DataContainer.speakto-button-interaction-button-choices-primary,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary:enabled {
+  border-color: var(--ctrl-primary);
+}
+
+/* Player profile spacing: every card 12px from its neighbours. In the large layout the skin removes the gap before the
+   right-hand column, so Tactical Effectiveness and Bans touched the cards beside them. With no traits, the Traits panel
+   is a card like the others. */
+.ctrl-player-profile-ui-large .ctrl-profile-middle > .ctrl-profile-report-column {
+  margin-left: 12px;
+}
+
+.ctrl-profile-middle .ctrl-profile-traits-empty {
+  background-color: var(--ctrl-glass-base);
+  border-color: var(--ctrl-glass-border);
+  border-width: 1px;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.ctrl-player-profile-ui-large .ctrl-profile-middle .ctrl-profile-traits-empty {
+  padding: 8px;
+}
+
+/* Position pickers on the pitch (player search filters, Squad Planner ability, depth and role views):
+   picked positions stand out from the rest. */
+.input-squad-planner-data-point-regular-type-ability-mode-light-active-false {
+  background-color: var(--colours-alpha-light-12);
+}
+
+.input-squad-planner-data-point-regular-type-ability-mode-mixed-active-true,
+.input-squad-planner-data-point-regular-type-depth-mode-mixed-active-true,
+.input-squad-planner-data-point-regular-type-position-mode-mixed-active-true {
+  background-color: rgba(217, 232, 237, 0.30);
+  border-width: 1px;
+  border-color: var(--ctrl-primary);
+}
+
+.input-squad-planner-data-point-regular-type-ability-mode-mixed-active-true:hover,
+.input-squad-planner-data-point-regular-type-depth-mode-mixed-active-true:hover,
+.input-squad-planner-data-point-regular-type-position-mode-mixed-active-true:hover {
+  background-color: rgba(217, 232, 237, 0.36);
+}
+
+.input-squad-planner-data-point-regular-type-ability-mode-mixed-active-true .global-text-secondary,
+.input-squad-planner-data-point-regular-type-depth-mode-mixed-active-true .global-text-secondary,
+.input-squad-planner-data-point-regular-type-position-mode-mixed-active-true .global-text-secondary {
+  color: rgb(255, 255, 255);
+}
+
+/* Squad Planner position issues: FM draws these as an image open at the bottom, set slightly larger than the
+   position and offset up and right. Draw a full outline exactly around the position instead, in the same colours. */
+.squad-planner-data-point-mixed,
+.squad-planner-data-point-negative,
+.squad-planner-data-point-positive {
+  background-image: none;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 90.91%;
+  height: 90.91%;
+  border-width: 2px;
+  border-radius: 3px;
+}
+
+.squad-planner-data-point-mixed {
+  border-color: rgb(247, 186, 8);
+}
+
+.squad-planner-data-point-negative {
+  border-color: rgb(241, 44, 44);
+}
+
+.squad-planner-data-point-positive {
+  border-color: rgb(101, 228, 57);
+}

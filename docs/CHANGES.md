@@ -1,0 +1,73 @@
+# What ctrl27-ultrawide changes
+
+## Stylesheet (`styles/widescreen.uss`)
+
+| Block | Screen | Change |
+|---|---|---|
+| Squad Planner | Recruitment → Squad Planner → Position view | Pitch column 580px (was 400), pitch up to 500px tall (was 344) |
+| Player profile, Overview | Player → Overview (large interface layout) | Attributes panel 880px so values sit near names; wider middle column; right column holds Tactical Effectiveness, Traits and Bans |
+| Player profile attributes | Player → Overview | Key / Preferable legend hidden so Technical and Set Pieces fit without scrolling |
+| Training → Individual | Training → Individual | Attribute blocks capped at 360px; player list 44% wide; styling for the Praise / Criticise buttons |
+| Header bookmarks | Every screen | All bookmarks shown as text tabs after the section tabs, with a divider; icons and "+N" hidden; text size, colour, spacing and hover match the section tabs exactly; menu button pinned right. Needs **Show bookmark labels** on. |
+| Messages | Portal → Overview / Messages | Open message: yellow bar and lighter background; hover: softer highlight |
+| Table checkboxes | Staff and other tables | Visible grey outline (the skin's zero-width thin borders hid them) |
+| Responsibilities | Club → Responsibilities → Delegation | Name and description on one line, less padding |
+| Tile contrast | Everywhere | Grey tile, card and panel borders at 45%, slightly stronger tile fill, clearer row dividers |
+| Facilities tiles | Club overview, press conferences | Rating labels ("State of the art training facilities") no longer cut off at 160px |
+| Conversations | Team meetings, press conferences | Reply panel 640px wide (was 475); player and journalist tiles wider so mood labels read in full |
+| Buttons | Everywhere | Hover and press colours fade over 0.1s instead of switching instantly |
+| Hover card legend | Player hover card | Key / Preferable legend hidden (no attributes are highlighted there) |
+| Fixture card | Portal → Fixture Schedule | Club names on the match card no longer cut short (long names ended in "...") |
+| Finances overview | Club → Finances → Overview | The four graphs are slightly shorter so the Income and Expenditure breakdowns show every row |
+| Tactics feedback | Club → Club Vision → Performance Feedback → Tactics | Formation, Build-up Play, Entertainment, Attacking and Defending sit side by side as five columns instead of one long list |
+| Contract clauses | Player → Contract | An inactive clause's note ("This release clause remains inactive unless…") sits on one smaller line under the value instead of running over the row below |
+| Loan status | Player → Transfer → Transfer Status | "Unavailable" shown in full instead of "Unavaila…" |
+| Personal dynamics | Player → Personal → Overview | Hierarchy and Social Group explanations show in full instead of stopping at one line |
+| Post-match interview | Match day → post-match tunnel interview and press conferences | Reply panel 640px, matching the pre-match interview |
+| Footedness bars | Player → Overview, physical details | Meter 96px (was 65) and the six steps share it, so a very strong foot fills the bar instead of losing its last step |
+| Traits, no traits | Player → Overview | Styling for the "No player traits" line (the line itself comes from the layout patch) |
+| Attribute colours | Player and staff attributes everywhere | Both use the same eight rating bands and one scale built on the skin's two colours: slate 1–3, steel blue 4–6, blue 7–9, pale blue 10–11, white 12–14, pale gold 15–17, gold 18–19, the skin's yellow 20. Plain coloured numbers with no chip behind them and no outline on 20s. Edit the `.coaching-rating-…` lines in `widescreen.uss` to change them |
+| Footedness numbers | Player → Overview, physical details | Each foot shows its bar and its value (1–20) in the attribute colours. FM's word ("Reasonable") is hidden: with all three the row was too wide and the word ran over the "Left Foot" label |
+| Profile spacing | Player → Overview (large layout) | The right-hand column (Tactical Effectiveness, Traits, Bans) sits 12px from the cards beside it instead of touching them; with no traits, the Traits panel is a card like the others |
+| Staff search ranges | Staff search → attribute filter | Styling for the ranges line (the line itself comes from the layout patch) |
+| Conversation replies | Speak-to replies, meetings, press conferences, interviews | Every reply option has a visible outline; brighter on hover; the suggested reply is outlined in the skin's accent colour |
+| Position pickers | Player search filters, Squad Planner | Picked positions on the pitch stand out from the rest; Squad Planner position issues are drawn as a full outline exactly around the position |
+
+## Layout patch (`patch_bundles.py`)
+
+### `ui-tableviews_assets_all.bundle` (column layouts)
+
+| Table | Columns now |
+|---|---|
+| Squad Planner, Planning view (`RecruitmentSquadPlannerTable`) | Status, Player, Age, Position / Role (200px), Ability, Potential, Contract Expiry, Wage, Transfer Value, Effectiveness (110px), Remove |
+| Scout reports, Scout – Transfer view (`SearchResultsTableScoutTransfer`, also used in Player Search) | Inf, Player, Age, Best Position, Club, Contract Expiry, Scouting Cost, Transfer Value, Min / Max Wage, Ability, Potential, Tactical Effectiveness, Recommendation, Days Old |
+| Training → Individual, Detailed list (`IndividualTrainingDetailedViewTable`) | Player, Age, Position, Workload, Training Happiness, Condition, Match Sharpness, Training Rating |
+| Squad → Loans, Compact view (`PlayerLoansCompactTable`) | Inf, Player, Position, Age, Club, Division, Progress, Loan Expires, Loan Happiness, Apps, Goals, Assists, Form, Average Rating, Loan Report button |
+| Save and Load game lists (`SaveGameLocalCardTableViewSettings` and four others) | "Last saved" column 170px so the date and time fit on one line |
+| In-match Tactics, Selection Info views (`TacticTeamSelectionTableView…SelectionInfoInMatch`, five views) | Body Language 140px and Performance 165px ("Motivated", "Nothing to note" in full at Larger text); Performance column added where it was missing |
+
+### `ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle` (screen layouts)
+
+| Layout | Change |
+|---|---|
+| `IndividualTrainingPlayerHeaderContent` | Praise Training and Criticise Training buttons (FM actions 1800548932 and 544892514) added beside the positions block in Training → Individual |
+| `SecondaryNavigationBar` | The bookmarks bar lists every bookmark rather than FM's limited number |
+| `NonPlayerAttributeCell`, `NonPlayerAttributeWithIconCell`, `NonPlayerAttributeTableCell` | Staff attributes show as numbers (1–20) instead of words ("Good", "Very Good") on staff profiles, hover cards and staff tables; the colours still follow the value |
+| `PlayerAttributesLargeBlock` | Player → Overview: each foot's number added after its footedness bar, coloured like an attribute. A player with no traits gets the Traits panel with its title and "No player traits" (FM's own text) instead of an empty space. The skin left that state blank |
+
+### `ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle` (shared layouts)
+
+| Layout | Change |
+|---|---|
+| `PersonSearchAttributeFiltersMainBlock` | Staff search attribute filter: a line under the min / max dropdowns giving each word's number range (Unsuited 1–3, Reasonable 4–6, Competent 7–9, Average 10–11, Good 12–14, Very Good 15–17, Outstanding 18–19, Elite 20). Staff search only; player search is unchanged |
+| `AttributeBadge` | The player attribute number used on profiles, tables and cards takes its colour from the same rating bands as staff attributes (the skin colours them), instead of FM's attribute colour scheme. FM's Preferences → attribute colours no longer change these numbers |
+
+### `ui-tileslayouts_assets_all.bundle` (tile layouts)
+
+| Layout | Change |
+|---|---|
+| `PlayerReportTooltipGridComposition` (player hover card) | Coach Report and Positional Ability take half the bottom row each; Happiness panel removed |
+| 69 standard and large layouts, e.g. `ClubComposition-Large`, `RecruitmentComposition-Large`, `PlayerReportOverviewComposition-Large`, `OverviewTabGridComposition-Large` (Staff), `SquadAtmosphereCardComposition-Large` (Dynamics), `MedicalCentreCurrentInjuriesReportGridComposition-Large` | Rows of fixed-size tiles next to a full-width block may grow sideways (max width 100), so they fill the row instead of stopping about three-quarters of the way across |
+| 29 layouts whose bottom row stopped part-way across, e.g. `ClubVisionCardGridComposition-Large` (Club Vision), `StaffSearchReportBottomBarGridComposition` (Staff search), `TeamSquadReportComposition-Large-FMC`, `AgentReportOverviewComposition-Large`, `RecruitmentContractsCardGridComposition-Large` | The bottom-row tiles are spread over the whole row in proportion to their widths, and may grow from there |
+| `TeamNewsPanelGridComposition-Large` (match day → Team News) | Opposition changes / team sheet / staff advice at 5 / 10 / 5 columns instead of 4 / 8 / 4, so players' full positions show |
+| `TeamTalkCardGridComposition` (match day → Team Talk) | Player table 12 columns wide instead of 8, so Body Language and Form are no longer cut off |
