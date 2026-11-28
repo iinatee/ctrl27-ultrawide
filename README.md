@@ -23,13 +23,33 @@ Some highlights (the full list is in [docs/CHANGES.md](docs/CHANGES.md)):
 
 - Football Manager 27 (PC)
 - The CTRL 27 skin, installed with FM27 Skins Manager
-- For part 2: Python 3.10 or newer
+- To install by hand (part 2): Python 3.10 or newer
 
 ## Install
 
+### With the installer (recommended)
+
+1. Install CTRL 27 with FM27 Skins Manager, if you haven't already.
+2. Close Football Manager.
+3. Download **`ctrl27-ultrawide-installer.exe`** from the [latest release](https://github.com/iinatee/ctrl27-ultrawide/releases/latest) and run it.
+4. Choose **1 Install or update**. It finds your skin and game folders, backs up FM's layout files, adds the stylesheet and patches the layout files. Patching takes a minute or so.
+5. Start FM.
+
+Windows may warn that the installer is from an unknown publisher, because it isn't code-signed. Choose **More info → Run anyway**. The script it's built from is `installer.py` in this repository, and the release is built from it by GitHub Actions, so you can check exactly what it does.
+
+Run the installer again whenever you need to:
+- **After a game update or re-applying CTRL 27:** choose Install again. It notices the new files, backs them up and patches them.
+- **To remove the add-on:** choose **2 Uninstall**. It puts FM's layout files back and takes the stylesheet out of the skin.
+
+Backups and a record of what was installed are kept in `Documents\Sports Interactive\Football Manager 27\skins\ctrl27-ultrawide-backup\`.
+
+If you've already installed the add-on by hand (part 2 below), restore your backed-up layout files before using the installer, or it will patch the already-patched files.
+
+### By hand
+
 There are two parts. Part 1 is a stylesheet and is all most of the visual changes need. Part 2 patches some of FM's own layout files for the changes a stylesheet can't make (table columns, tile layouts, numbers instead of words, new buttons).
 
-### Part 1: the stylesheet
+#### Part 1: the stylesheet
 
 1. Copy `styles/widescreen.uss` into the skin's `styles` folder:
    `Documents\Sports Interactive\Football Manager 27\skins\ctrl-27\styles\`
@@ -39,7 +59,7 @@ There are two parts. Part 1 is a stylesheet and is all most of the visual change
    ```
 3. Restart FM.
 
-### Part 2: FM's layout files
+#### Part 2: FM's layout files
 
 FM must be closed for this part.
 
@@ -70,12 +90,14 @@ In a match, open the settings cog → **Interface** and set **Match Information 
 
 ## Undo
 
+With the installer, choose **2 Uninstall**. By hand:
+
 - **Stylesheet:** delete the `@import` line from `main.uss` (or one block from `widescreen.uss` to undo just that change).
 - **Layout files:** copy your four backups back into FM's layout folder, or use Steam's **Verify integrity of game files**, which restores FM's originals (then re-apply CTRL 27).
 
 ## After a game update
 
-A Steam update replaces FM's layout files, so part 2 is undone. Re-apply CTRL 27 if needed, then repeat part 2 with fresh copies. The script finds everything by name, so it usually survives updates; anything it can't find is reported as `SKIP`. Part 1 survives updates.
+A Steam update replaces FM's layout files, which undoes the layout patch. Re-apply CTRL 27 if needed, then run the installer again (or repeat part 2 by hand with fresh copies). The patch finds everything by name, so it usually survives updates; anything it can't find is reported as `SKIP` and the rest still applies. The stylesheet survives updates.
 
 ## Credits
 

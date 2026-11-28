@@ -25,9 +25,11 @@ def _write_value_safe(value, node, writer, config):
     return _write_value(value, node, writer, config)
 _tth.write_value = _write_value_safe
 
-if len(sys.argv) != 3: sys.exit(__doc__)
-SRC, OUT = sys.argv[1], sys.argv[2]
-os.makedirs(OUT, exist_ok=True)
+SRC = OUT = None   # set by patch()
+
+BUNDLES = ('ui-tableviews_assets_all.bundle', 'ui-tileslayouts_assets_all.bundle',
+           'ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle',
+           'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle')
 
 def load(name):
     return UnityPy.load(os.path.join(SRC, name))
@@ -414,4 +416,13 @@ def tile_layouts():
     else: print('SKIP: no TeamTalkCardGridComposition')
     save(env, name)
 
-table_views(); ui_trees(); global_trees(); tile_layouts()
+def patch(src, out):
+    """read the original bundles from src, write the patched ones to out"""
+    global SRC, OUT
+    SRC, OUT = src, out
+    os.makedirs(OUT, exist_ok=True)
+    table_views(); ui_trees(); global_trees(); tile_layouts()
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    patch(sys.argv[1], sys.argv[2])
