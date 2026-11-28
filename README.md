@@ -10,7 +10,7 @@ Some highlights (the full list is in [docs/CHANGES.md](docs/CHANGES.md)):
 
 - **Player profile** laid out for a wide screen: attribute values next to their names, Tactical Effectiveness, Traits and Bans together in the right-hand column, evenly spaced cards.
 - **Attributes as numbers everywhere**, staff included: staff profiles, hover cards and tables show 1–20 instead of words ("Good", "Very Good").
-- **One attribute colour scale** for players and staff, built on the skin's colours: slate and blues for low values, white in the middle, gold to the skin's yellow at the top. No outlines on 20s.
+- **One attribute colour scale** for players and staff, built on the skin's colours: slate, violet and blues for low values, white in the middle, cream, gold and yellow at the top. No outlines on 20s.
 - **Footedness** shows each foot's value (1–20) beside its bar.
 - **Staff search** shows each rating word's number range under the attribute filter.
 - **Header bookmarks**: all of them, as text tabs after the section tabs.

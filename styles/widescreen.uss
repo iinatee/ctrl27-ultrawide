@@ -385,16 +385,16 @@ Tooltip .attributes-key-ip {
 }
 
 /* Attribute colours, players and staff alike: both use FM's eight rating bands (the staff words), on the skin's own two
-   colours: the low bands sit in the navy-blue family of its surfaces (slate, steel, blue, pale blue), the middle is
-   white, and the top bands warm into its yellow, so 20 is exactly the skin's accent (#fbc500). */
-.coaching-rating-unsuited, .coaching-rating-unsuited-text-colour { color: rgb(88, 104, 136); }
-.coaching-rating-reasonable, .coaching-rating-reasonable-text-colour { color: rgb(90, 130, 200); }
-.coaching-rating-competent, .coaching-rating-competent-text-colour { color: rgb(80, 160, 240); }
-.coaching-rating-average, .coaching-rating-average-text-colour { color: rgb(150, 200, 250); }
-.coaching-rating-good, .coaching-rating-good-text-colour { color: rgb(235, 242, 250); }
-.coaching-rating-very-good, .coaching-rating-very-good-text-colour { color: rgb(255, 228, 140); }
-.coaching-rating-outstanding, .coaching-rating-outstanding-text-colour { color: rgb(253, 208, 60); }
-.coaching-rating-elite, .coaching-rating-elite-text-colour { color: rgb(251, 197, 0); }
+   colours: blues for the low bands (slate, violet, blue, pale blue), white in the middle, then cream, deep gold and bright
+   yellow at the top. Neighbouring bands differ in hue as well as lightness so each boundary is easy to see. */
+.coaching-rating-unsuited, .coaching-rating-unsuited-text-colour { color: rgb(80, 90, 120); }
+.coaching-rating-reasonable, .coaching-rating-reasonable-text-colour { color: rgb(118, 108, 222); }
+.coaching-rating-competent, .coaching-rating-competent-text-colour { color: rgb(40, 158, 255); }
+.coaching-rating-average, .coaching-rating-average-text-colour { color: rgb(130, 212, 255); }
+.coaching-rating-good, .coaching-rating-good-text-colour { color: rgb(245, 247, 250); }
+.coaching-rating-very-good, .coaching-rating-very-good-text-colour { color: rgb(240, 224, 168); }
+.coaching-rating-outstanding, .coaching-rating-outstanding-text-colour { color: rgb(228, 170, 24); }
+.coaching-rating-elite, .coaching-rating-elite-text-colour { color: rgb(255, 214, 10); }
 
 .coaching-rating-none, .coaching-rating-unsuited, .coaching-rating-reasonable, .coaching-rating-competent,
 .coaching-rating-average, .coaching-rating-good, .coaching-rating-very-good, .coaching-rating-outstanding,
