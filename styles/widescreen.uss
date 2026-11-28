@@ -466,6 +466,15 @@ Tooltip .attributes-key-ip {
   padding: 8px;
 }
 
+/* News home, Competitions Hub: the two competitions share the column equally. FM sizes each block from its content, so
+   the first league's table was squeezed down to a single row while the second took the rest of the column. */
+#CompetitionHub > BindingVariables {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-height: 0;
+}
+
 /* Position pickers on the pitch (player search filters, Squad Planner ability, depth and role views):
    picked positions stand out from the rest. */
 .input-squad-planner-data-point-regular-type-ability-mode-light-active-false {

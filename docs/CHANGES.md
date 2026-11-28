@@ -31,6 +31,7 @@
 | Profile spacing | Player → Overview (large layout) | The right-hand column (Tactical Effectiveness, Traits, Bans) sits 12px from the cards beside it instead of touching them; with no traits, the Traits panel is a card like the others |
 | Staff search ranges | Staff search → attribute filter | Styling for the ranges line (the line itself comes from the layout patch) |
 | Conversation replies | Speak-to replies, meetings, press conferences, interviews | Every reply option has a visible outline; brighter on hover; the suggested reply is outlined in the skin's accent colour |
+| Competitions Hub | Portal → News home | The two competitions share the column equally; the first league's table was squeezed to a single row |
 | Position pickers | Player search filters, Squad Planner | Picked positions on the pitch stand out from the rest; Squad Planner position issues are drawn as a full outline exactly around the position |
 
 ## Layout patch (`patch_bundles.py`)
