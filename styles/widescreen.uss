@@ -418,32 +418,51 @@ Tooltip .attributes-key-ip {
   white-space: normal;
 }
 
-/* Conversation replies: a visible outline on every option, brighter on hover. */
-#SpeakToOptionalActionButton #DataContainer,
-#SpeakToOptionalActionButton #GenericDropdown,
+/* Conversation replies: every option you can pick is a visible button: a light surface, a clear outline and a gap
+   between options, brighter on hover; the suggested reply is outlined in the skin's accent colour. FM's own surfaces
+   for these were turned transparent by the skin, so in meetings the options read as plain text under their headings. */
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-primary,
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-secondary,
 #SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary,
 #SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-secondary,
+#SpeakToOptionalActionButton #SimpleButton #DataContainer,
+#SpeakToOptionalActionButton #GenericDropdown,
 #SpeakToMeetingAnswerActionButton #GenericDropdown,
 #SpeakToResponseActionButton #GenericDropdown,
 #AdditionalActionsFocusser .buttons-button-secondary-default,
 .speakto-button-interaction-additional-choices-dropdown,
 .speakto-to-dropdown .si-dropdown__selection-field,
 #SpeakToActionButton #action-button {
+  background-color: rgba(255, 255, 255, 0.06);
   border-width: 1px;
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.24);
+  border-radius: 6px;
 }
 
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-primary,
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-secondary,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-secondary {
+  margin-bottom: 6px;
+}
+
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-primary:hover:enabled,
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-secondary:hover:enabled,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary:hover:enabled,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-secondary:hover:enabled,
 #SpeakToOptionalActionButton #StandardButton:hover:enabled #DataContainer,
 #SpeakToOptionalActionButton #GenericDropdown:hover:enabled,
 #SpeakToMeetingAnswerActionButton #GenericDropdown:hover:enabled,
 #SpeakToResponseActionButton #GenericDropdown:hover:enabled,
 #AdditionalActionsFocusser .buttons-button-secondary-default:hover:enabled,
 #SpeakToActionButton #action-button:hover:enabled {
-  border-color: rgba(255, 255, 255, 0.4);
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
-#SpeakToOptionalActionButton #SimpleButton #DataContainer.speakto-button-interaction-button-choices-primary,
-#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary:enabled {
+#SpeakToResponseActionButton .speakto-body-header-suggestion-button--action-primary,
+#SpeakToMeetingAnswerActionButton .speakto-body-header-suggestion-button--action-primary,
+#SpeakToOptionalActionButton #SimpleButton #DataContainer.speakto-button-interaction-button-choices-primary {
   border-color: var(--ctrl-primary);
 }
 
