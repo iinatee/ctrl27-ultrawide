@@ -2,7 +2,7 @@
 
 An add-on for the **CTRL 27** skin for **Football Manager 27**. It fills the empty space FM leaves on wide (21:9) screens, and fixes a run of smaller interface problems that show at any size.
 
-It isn't a skin on its own: install CTRL 27 first, then add this on top.
+It isn't a skin on its own yet: install CTRL 27 first, then add this on top. The plan to turn it into a stand-alone skin is in [ROADMAP.md](ROADMAP.md).
 
 ## What it changes
 

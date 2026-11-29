@@ -388,7 +388,7 @@ Tooltip .attributes-key-ip {
    lower bands (slate, violet, blue, sky blue), aqua in the middle, then the skin's warm colours at the top (light gold, deep
    gold, bright yellow). No white or grey, so no value reads as empty; neighbouring bands differ in hue as well as lightness. */
 .coaching-rating-unsuited, .coaching-rating-unsuited-text-colour { color: rgb(80, 90, 120); }
-.coaching-rating-reasonable, .coaching-rating-reasonable-text-colour { color: rgb(118, 108, 222); }
+.coaching-rating-reasonable, .coaching-rating-reasonable-text-colour { color: rgb(100, 88, 196); }
 .coaching-rating-competent, .coaching-rating-competent-text-colour { color: rgb(40, 140, 255); }
 .coaching-rating-average, .coaching-rating-average-text-colour { color: rgb(60, 196, 245); }
 .coaching-rating-good, .coaching-rating-good-text-colour { color: rgb(120, 236, 200); }
