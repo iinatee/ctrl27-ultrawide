@@ -325,6 +325,52 @@ Tooltip .attributes-key-ip {
    full-screen meeting (post-match it was 312px, so every answer wrapped over four or five lines). */
 #TunnelInterviewPanel .speakto-size, #PressConferenceCard .speakto-size { width: 640px; }
 
+/* Player header status flags (Inj, Ask, BPR...): all of them shown side by side as full chips. FM stacks every flag after
+   the first into thin slivers that only open on hover, which in the header showed as an unreadable line next to the
+   first flag. The hover tooltip with the full description still works on each chip. */
+.ctrl-player-header__name-status .data_display-tables-player_status_badge_stacked-default-stacked-true {
+  width: auto;
+  height: auto;
+  flex-direction: row;
+}
+
+.ctrl-player-header__name-status .expanding-part {
+  position: relative;
+  display: flex;
+  visibility: visible;
+  overflow: visible;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  left: auto;
+  top: auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  border-width: 0;
+  background-color: rgba(0, 0, 0, 0);
+}
+
+.ctrl-player-header__name-status .player-status-preview {
+  display: none;
+}
+
+.ctrl-player-header__name-status .player-status {
+  width: auto;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 8px;
+  margin-right: 6px;
+  border-radius: 4px;
+  border-width: 0;
+}
+
+.ctrl-player-header__name-status .item-text {
+  font-size: var(--typography-size-12);
+  -unity-font-style: bold;
+  -unity-text-align: middle-center;
+}
+
 /* Player profile footedness: FM draws six steps, each at least 10px wide with 3px gaps (75px), but the skin's
    meter is 65px and clips the sixth step, so a very strong foot never shows a full bar. Wider meter, steps share it. */
 .ctrl-profile-physical-details .ctrl-profile-foot-meter {
