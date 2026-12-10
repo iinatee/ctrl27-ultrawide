@@ -592,3 +592,31 @@ Tooltip .attributes-key-ip {
 .squad-planner-data-point-positive {
   border-color: rgb(101, 228, 57);
 }
+
+/* Player hover card (CTRL 27's own layout): the attribute table comes first, under the player's name. The side panel
+   moves to the right, under the report box and lined up with its divider (1040 - 20 - 318 = 702px from the left), and
+   reads Positional Ability, Info (with Morale), then Contract. column-reverse flips CTRL's order; flex-end keeps the
+   reversed stack at the top of the panel. */
+.ctrl-player-tooltip .ctrl-player-tooltip__columns {
+  flex-direction: row-reverse;
+}
+
+.ctrl-player-tooltip .ctrl-player-tooltip__main {
+  border-left-width: 0;
+  border-right-color: var(--colours-alpha-light-8);
+  border-right-width: 1px;
+}
+
+.ctrl-player-tooltip .ctrl-player-tooltip__side {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  width: 337px;
+}
+
+.ctrl-player-tooltip .ctrl-player-tooltip__side .ctrl-player-tooltip__positional {
+  margin-bottom: 16px;
+}
+
+.ctrl-player-tooltip .ctrl-player-tooltip__side #PlayerTooltipContract {
+  margin-bottom: 0;
+}

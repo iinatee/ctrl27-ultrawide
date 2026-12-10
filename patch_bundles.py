@@ -109,7 +109,7 @@ def table_views():
     setview(SP, [col('drag-column-icon-position', frm=SP), col('inf-squad-planner', frm=SP), col('name-playingtime', frm=SP),
         col('age', 60, 60, -1), col('scouted-best-position-and-short-role-and-widget', 200, 160, frm=SP),
         col('ip-star-range-for-squad-planner-season', frm=SP), col('potential-ability-stars', 100, 100, -1),
-        col('contract-expiry-date', 110, 110, -1), col('wage', 110, 90, -1), col('transfer-value', 130, 110, frm=SP),
+        col('contract-expiry-date', 110, 110, -1), col('wage', 110, 90, -1), col('transfer-value', 170, 160, frm=SP),
         col('tactical-effectiveness-gauge-for-position-and-tactic', 110, 90, frm=SP), col('remove-column', frm=SP)])
     ST = 'SearchResultsTableScoutTransfer'
     setview(ST, [col('inf-recruitment', frm=ST), col('portrait-name', frm=ST), col('age', frm=ST),
@@ -148,7 +148,7 @@ def table_views():
                 c['m_columnMetadata']['m_widthOverride'] = 165.0; c['m_columnMetadata']['m_minWidthOverride'] = 155.0
         if not any(c['m_columnID'] == 'performance' for c in cols):
             i = [c['m_columnID'] for c in cols].index('body-language') + 1
-            cols.insert(i, col('performance', 165, 155, -1, frm='TacticTeamSelectionTableViewPossessionSelectionInfoCollapsedInMatch'))
+            cols.insert(i, col('performance', 165, 155, -1))
         o.save_typetree(tt); print('view', v, 'Body Language 140px, Performance 165px')
     # Save / Load game lists: the "Last saved" column was too narrow and wrapped the date and time onto two lines.
     for v in ('SaveGameLocalCardTableViewSettings', 'LoadGameLocalCardSimplifiedTableViewSettings', 'LoadGameLocalCardLimitedTableViewSettings',

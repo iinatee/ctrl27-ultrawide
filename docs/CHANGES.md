@@ -17,6 +17,7 @@
 | Conversations | Team meetings, press conferences | Reply panel 640px wide (was 475); player and journalist tiles wider so mood labels read in full |
 | Buttons | Everywhere | Hover and press colours fade over 0.1s instead of switching instantly |
 | Hover card legend | Player hover card | Key / Preferable legend hidden (no attributes are highlighted there) |
+| Hover card layout | Player hover card (CTRL 27's own) | The attribute table comes first, under the player's name; the side panel moves to the right under the report box, lined up with its divider and 70px wider (less ellipsis on role names), and reads Positional Ability, Info, then Contract |
 | Fixture card | Portal → Fixture Schedule | Club names on the match card no longer cut short (long names ended in "...") |
 | Finances overview | Club → Finances → Overview | The four graphs are slightly shorter so the Income and Expenditure breakdowns show every row |
 | Tactics feedback | Club → Club Vision → Performance Feedback → Tactics | Formation, Build-up Play, Entertainment, Attacking and Defending sit side by side as five columns instead of one long list |
@@ -41,7 +42,7 @@
 
 | Table | Columns now |
 |---|---|
-| Squad Planner, Planning view (`RecruitmentSquadPlannerTable`) | Status, Player, Age, Position / Role (200px), Ability, Potential, Contract Expiry, Wage, Transfer Value, Effectiveness (110px), Remove |
+| Squad Planner, Planning view (`RecruitmentSquadPlannerTable`) | Status, Player, Age, Position / Role (200px), Ability, Potential, Contract Expiry, Wage, Transfer Value (170px, so "£133M - £167M" fits), Effectiveness (110px), Remove |
 | Scout reports, Scout – Transfer view (`SearchResultsTableScoutTransfer`, also used in Player Search) | Inf, Player, Age, Best Position, Club, Contract Expiry, Scouting Cost, Transfer Value, Min / Max Wage, Ability, Potential, Tactical Effectiveness, Recommendation, Days Old |
 | Training → Individual, Detailed list (`IndividualTrainingDetailedViewTable`) | Player, Age, Position, Workload, Training Happiness, Condition, Match Sharpness, Training Rating |
 | Squad → Loans, Compact view (`PlayerLoansCompactTable`) | Inf, Player, Position, Age, Club, Division, Progress, Loan Expires, Loan Happiness, Apps, Goals, Assists, Form, Average Rating, Loan Report button |
@@ -67,7 +68,7 @@
 
 | Layout | Change |
 |---|---|
-| `PlayerReportTooltipGridComposition` (player hover card) | Coach Report and Positional Ability take half the bottom row each; Happiness panel removed |
+| `PlayerReportTooltipGridComposition` (FM's tile hover card) | Coach Report and Positional Ability take half the bottom row each; Happiness panel removed. CTRL 27's December version draws its own hover card, so this shows only where FM's tile version is still used |
 | 63 standard and large layouts, e.g. `ClubComposition-Large`, `RecruitmentComposition-Large`, `OverviewTabGridComposition-Large` (Staff), `SquadAtmosphereCardComposition-Large` (Dynamics), `MedicalCentreCurrentInjuriesReportGridComposition-Large` | Rows of fixed-size tiles next to a full-width block may grow sideways (max width 100), so they fill the row instead of stopping about three-quarters of the way across |
 | 27 layouts whose bottom row stopped part-way across, e.g. `ClubVisionCardGridComposition-Large` (Club Vision), `StaffSearchReportBottomBarGridComposition` (Staff search), `TeamSquadReportComposition-Large-FMC`, `AgentReportOverviewComposition-Large`, `RecruitmentContractsCardGridComposition-Large` | The bottom-row tiles are spread over the whole row in proportion to their widths, and may grow from there |
 | `PlayerReportOverviewComposition-Large` (Player → Overview, large layout) | FM's Performance Data tile (percentile radar against players in the same position, with its written summary) added under the attributes, 8 columns wide. Season Stats moves beside it (8×2), with Happiness, Fitness, Form and Training as four 2×2 tiles underneath; Career Stats grows to 4×4. The page is two rows taller. A layout you have customised and saved in-game takes precedence |
