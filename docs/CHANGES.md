@@ -20,7 +20,7 @@
 | Hover card layout | Player hover card (CTRL 27's own) | The attribute table comes first, under the player's name; the side panel moves to the right under the report box, lined up with its divider and 69px wider (less ellipsis on role names), and reads Positional Ability, Info, then Contract. The card is 69px wider to match, so the attributes and Form keep CTRL's width. The attribute table holds its full height from the start, so the card no longer grows a moment after it opens |
 | Tooltips | Everywhere | Tooltips go straight to their place instead of sliding there with FM's 0.25s bounce |
 | Portal training week | Portal → Overview | The seven training days fill the Training tile (164px each) instead of stopping two-thirds of the way across |
-| Hover card Form | Player hover card | Each match card shows the match date above the result (styling; the date itself comes from the layout patch) |
+| Hover card Form | Player hover card | Each match card shows the match date above the result (styling; the date itself comes from the layout patch). A match with no fixture details (rating only) lines up with the other cards |
 | Fixture card | Portal → Fixture Schedule | Club names on the match card no longer cut short (long names ended in "...") |
 | Finances overview | Club → Finances → Overview | The four graphs are slightly shorter so the Income and Expenditure breakdowns show every row |
 | Tactics feedback | Club → Club Vision → Performance Feedback → Tactics | Formation, Build-up Play, Entertainment, Attacking and Defending sit side by side as five columns instead of one long list |
@@ -58,7 +58,7 @@
 |---|---|
 | `IndividualTrainingPlayerHeaderContent` | Praise Training and Criticise Training buttons (FM actions 1800548932 and 544892514) added beside the positions block in Training → Individual |
 | `SecondaryNavigationBar` | The bookmarks bar lists every bookmark rather than FM's limited number |
-| `PlayerReportPreviewTooltipContent` (CTRL 27's player hover card) | Positional Ability lists the player's In Possession roles (it listed Out of Possession roles), and the attribute table highlights the key and preferable attributes for the player's best In Possession role, using a hidden copy of the profile's role table that picks that role | A Weak Foot row under Morale shows the other foot's strength (word and bars), a copy of the card's Preferred Foot row with the feet swapped |
+| `PlayerReportPreviewTooltipContent` (CTRL 27's player hover card) | Positional Ability lists the player's In Possession roles (it listed Out of Possession roles), and the attribute table highlights the key and preferable attributes for the player's best In Possession role, using a hidden copy of the profile's role table that picks that role | A Weak Foot row under Preferred Foot shows the other foot's strength (word and bars), a copy of the card's Preferred Foot row with the feet swapped |
 | `PlayerAttributesLargeBlock` | Player → Overview: each foot's number added after its footedness bar, coloured like an attribute. A player with no traits gets the Traits panel with its title and "No player traits" (FM's own text) instead of an empty space. The skin left that state blank |
 
 ### `ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle` (shared layouts)

@@ -687,3 +687,14 @@ Tooltip .attributes-key-ip {
   top: 0;
   width: 320px;
 }
+
+/* Hover card Form: a match with no fixture details shows its rating as the whole card. It sits in the same place as the other
+   cards, below the date line (CTRL pins it to the top of the original 96px card). */
+.ctrl-player-tooltip .ctrl-form-tile .ctrl-form-tile__full-switch {
+  top: 16px;
+}
+
+/* Hover card: the remapper that hands the attribute table the best role takes the table's place in the column. */
+.ctrl-player-tooltip .ctrl-player-tooltip__table-remap {
+  flex-grow: 1;
+}

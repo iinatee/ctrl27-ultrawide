@@ -344,18 +344,31 @@ def ui_trees():
             tv = [r for r in t.R if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
                   and r['data']['m_Parent']['rid'] == scope[0]]
             tvd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == tv[0]['data']['m_Id'] and 'ValueVariables' in r['data']]
-            tv[0]['data']['m_Properties'][0]['value'] += ',{InPossession}{Bool|1|}'
-            tvd[0]['data']['ValueVariables'].append({'m_name': 'InPossession', 'm_scopeValue': {'m_serializedData': 'Bool|1|'}})
+            tv[0]['data']['m_Properties'][0]['value'] += ',{InPossession}{Bool|1|},{ctrlbestrole}{Null}'
+            tvd[0]['data']['ValueVariables'] += [{'m_name': 'InPossession', 'm_scopeValue': {'m_serializedData': 'Bool|1|'}},
+                                                 {'m_name': 'ctrlbestrole', 'm_scopeValue': {'m_serializedData': 'Null'}}]
             tb = t.clone(st, table[0], w, 1710008011, classes=['ctrl-player-tooltip__best-role-table'])
             tsd = t.sd(t.refs[tb])['data']
             tsd.update({'name': 'CtrlTooltipBestRoleTable', 'SelectionMode': 1, 'DefaultSelectFirstElement': 1})
-            tsd['SelectedItemsBinding']['m_path'] = 'rolemask'
+            # The role goes into a variable of its own, not `rolemask`: in the Squad Planner the hovered row's scope already has a
+            # `rolemask` (the slot's role), and when that role was the player's best the table took it as already selected and
+            # set nothing, so the card showed no highlights there. The attribute table reads it as `rolemask` through a remapper.
+            tsd['SelectedItemsBinding']['m_path'] = 'ctrlbestrole'
             t.refs[w]['data']['m_Children'].append({'rid': tb})
             t.refs[scope[0]]['data']['m_Children'].append({'rid': w})
+            att = [k['rid'] for k in t.refs[scope[0]]['data']['m_Children'] if 'ctrl-player-tooltip__table' in (t.refs[k['rid']]['data'].get('m_Classes') or [])]
+            el2 = copy.deepcopy(src_el); sd2 = copy.deepcopy(t.sd(src_el)); r2, s2, u2 = t.rid(), t.rid(), t.uid(1710008021)
+            el2['rid'] = r2; el2['data'].update({'m_Id': u2, 'm_Parent': {'rid': scope[0]}, 'm_Children': [{'rid': att[0]}], 'm_SerializedData': {'rid': s2},
+                                                'm_RuleIndex': -1, 'm_Classes': ['flex-grow-class', 'ctrl-player-tooltip__table-remap']})
+            sd2['rid'] = s2; sd2['data'].update({'uxmlAssetId': u2, 'name': 'CtrlTooltipTableRole',
+                'Mappings': [{'m_serialisedType': 0, 'from': 'rolemask', 'to': {'m_path': 'ctrlbestrole'}, 'type': {'id': 0}}]})
+            t.R.extend([el2, sd2]); t.refs[r2] = el2; t.refs[s2] = sd2
+            kids = t.refs[scope[0]]['data']['m_Children']; kids[[k['rid'] for k in kids].index(att[0])] = {'rid': r2}
+            t.refs[att[0]]['data']['m_Parent'] = {'rid': r2}
             t.save(); print('player hover card: In Possession roles, best-role attributes highlighted')
         else: print('SKIP: player hover card is not the layout this was written for')
     else: print('SKIP: no', tip_name)
-    # 9. Player hover card: a Weak Foot row under Morale. It is a copy of the card's own Preferred Foot row, whose setter picks the
+    # 9. Player hover card: a Weak Foot row under Preferred Foot. It is a copy of the card's own Preferred Foot row, whose setter picks the
     #    preferred foot's strength (left foot's if the player prefers his left, otherwise the right foot's) for the bars; the copy
     #    has left and right swapped in every case, so it always shows the other foot, and its text is that foot's strength word.
     if tip_name in objs:
@@ -401,9 +414,13 @@ def ui_trees():
                 ce_rid = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_Id') == ce]
                 if ce_rid: foot = t.refs[ce_rid[0]]['data']['m_Parent']['rid']
         if len(info) == 1 and len(morale) == 1 and foot and 'ctrl-player-tooltip__field' in t.refs[foot]['data']['m_Classes']:
-            new = deep(foot, info[0])
-            t.refs[new]['data']['m_Classes'] = t.refs[new]['data']['m_Classes'] + ['ctrl-player-tooltip__weak-foot']
-            kids = t.refs[info[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(morale[0]) + 1, {'rid': new})
+            group = t.refs[foot]['data']['m_Parent']['rid']
+            new = deep(foot, group)
+            # Height, Reputation, Personality, Preferred Foot, Weak Foot, Morale: the stripe moves from Morale to Weak Foot so
+            # every other row keeps its fill
+            t.refs[new]['data']['m_Classes'] = t.refs[new]['data']['m_Classes'] + ['ctrl-player-tooltip__weak-foot', 'ctrl-player-tooltip__stripe']
+            t.refs[morale[0]]['data']['m_Classes'] = [c for c in t.refs[morale[0]]['data']['m_Classes'] if c != 'ctrl-player-tooltip__stripe']
+            kids = t.refs[group]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(foot) + 1, {'rid': new})
             def walk(rid):
                 yield rid
                 for k in t.refs[rid]['data'].get('m_Children', []): yield from walk(k['rid'])
