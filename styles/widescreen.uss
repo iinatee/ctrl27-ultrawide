@@ -594,9 +594,14 @@ Tooltip .attributes-key-ip {
 }
 
 /* Player hover card (CTRL 27's own layout): the attribute table comes first, under the player's name. The side panel
-   moves to the right, under the report box and lined up with its divider (1040 - 20 - 318 = 702px from the left), and
+   moves to the right, under the report box and lined up with its divider (1109 - 20 - 318 = 771px from the left), and
    reads Positional Ability, Info (with Morale), then Contract. column-reverse flips CTRL's order; flex-end keeps the
-   reversed stack at the top of the panel. */
+   reversed stack at the top of the panel. The card is 69px wider than CTRL's 1040 so the side panel can line up while
+   the attributes and Form keep CTRL's 772px (all five Form cards fit). */
+.ctrl-player-tooltip {
+  width: 1109px;
+}
+
 .ctrl-player-tooltip .ctrl-player-tooltip__columns {
   flex-direction: row-reverse;
 }
@@ -619,4 +624,33 @@ Tooltip .attributes-key-ip {
 
 .ctrl-player-tooltip .ctrl-player-tooltip__side #PlayerTooltipContract {
   margin-bottom: 0;
+}
+
+/* Hover card attribute table: FM fills the attribute lists a moment after the card first appears for a player, so the
+   card opened short and then grew. The table keeps an outfield player's full height (18px rows: 14 rows and two
+   headings) from the start. */
+.ctrl-player-tooltip .ctrl-player-tooltip__table {
+  min-height: 288px;
+}
+
+/* Hover card Form: each match card shows the match date (FM's short date) above the result, so the cards are 16px taller. */
+.ctrl-player-tooltip .ctrl-player-tooltip__form-content .data_display-graphs-tile_elements-x_y_axis-trend-neutral-tile-2x4-size-small,
+.ctrl-player-tooltip .ctrl-player-tooltip__form-content .ctrl-form-tile {
+  height: 112px;
+}
+
+.ctrl-player-tooltip .ctrl-form-tile .ctrl-form-tile__date {
+  color: var(--global-text-secondary);
+  flex-shrink: 0;
+  font-size: var(--typography-size-11);
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+  -unity-text-align: middle-center;
+}
+
+/* The goal marker stays in the result's corner, below the date. */
+.ctrl-player-tooltip .ctrl-form-tile .ctrl-form-tile__goals {
+  top: 19px;
 }

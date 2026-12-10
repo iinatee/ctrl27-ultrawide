@@ -296,6 +296,17 @@ def ui_trees():
         print('profile footedness numbers added', n)
     else: print('SKIP: footedness: profile block or staff badge not found')
     if prof: prof.save()
+    # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen
+    if 'RecruitmentSquadPlannerTableBlock' in objs:
+        t = Tree(objs['RecruitmentSquadPlannerTableBlock']); n = 0
+        for nm in ('club-table', 'nation-table'):
+            for rid in t.named(nm):
+                d = t.sd(t.refs[rid])['data']
+                for k in ('AllowColumnResizing', 'AllowColumnReordering'): d[k] = 1; d[k + '_UxmlAttributeFlags'] = 1
+                n += 1
+        if n == 2: t.save(); print('squad planner: columns resizable and movable')
+        else: print('SKIP: squad planner tables not found')
+    else: print('SKIP: no RecruitmentSquadPlannerTableBlock')
     save(env, name)
 
 def global_trees():
@@ -305,7 +316,41 @@ def global_trees():
     env = load(name); objs = objects_by_name(env)
     staff_search_ranges(objs)
     attribute_colours(objs)
+    form_dates(objs)
     save(env, name)
+
+def form_dates(objs):
+    """Player hover card, Form: each match card shows the match date above the result, as FM's short date (the one on the
+    Club Site fixture list). The text element is copied from the Club Site (FixtureDateText) and reads the card's own fixture.
+    The cards belong to CTRL 27's form chart item (PlayerFormBarChartItem) and only show in the hover card."""
+    vta = 'PlayerFormBarChartItem'
+    if vta not in objs: print('SKIP: no', vta); return
+    o = objs[vta]; tt = o.read_typetree(); R = tt['references']['RefIds']; refs = {r['rid']: r for r in R}
+    def sd(rs, r):
+        x = rs.get(r.get('data', {}).get('m_SerializedData', {}).get('rid')); return x if x and 'data' in x else None
+    ctx = [rid for rid, r in refs.items() if 'ctrl-form-tile__context' in (r.get('data', {}).get('m_Classes') or [])
+           and r['data'].get('m_FullTypeName', '').endswith('BindingRemapper')]
+    if len(ctx) != 1 or any((sd(refs, r) or {}).get('data', {}).get('name') == 'CtrlFormTileDate' for r in R):
+        print('SKIP: form card is not the layout this was written for'); return
+    gw = UnityPy.load(os.path.join(SRC, 'ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle'))
+    src = objects_by_name(gw).get('ClubSite')
+    if not src: print('SKIP: no ClubSite'); return
+    st = src.read_typetree(); srefs = {r['rid']: r for r in st['references']['RefIds']}
+    old = b'\x13fixture.FixtureDate'
+    el = next((r for r in st['references']['RefIds'] if (sd(srefs, r) or {}).get('data', {}).get('name') == 'FixtureDateText'
+               and bytes(sd(srefs, r)['data']['TextBinding']['m_visualFunction']['m_inputs']['m_variable']['m_argumentBytes']).count(old) == 1), None)
+    if not el: print('SKIP: Club Site fixture date not found'); return
+    el = copy.deepcopy(el); s = copy.deepcopy(sd(srefs, el))
+    ids = {r['data'].get('m_Id') for r in R if 'data' in r}; uid = 1710007001
+    while uid in ids: uid += 1
+    erid, srid = max(refs) + 1, max(refs) + 2
+    el['rid'] = erid; el['data'].update({'m_Id': uid, 'm_Parent': {'rid': ctx[0]}, 'm_Children': [], 'm_RuleIndex': -1,
+                                         'm_Classes': ['body-sm', 'ctrl-form-tile__date'], 'm_SerializedData': {'rid': srid}})
+    a = s['data']['TextBinding']['m_visualFunction']['m_inputs']['m_variable']
+    a['m_argumentBytes'] = list(bytes(a['m_argumentBytes']).replace(old, b'\x13Fixture.FixtureDate'))   # the card's own fixture
+    s['rid'] = srid; s['data'].update({'uxmlAssetId': uid, 'name': 'CtrlFormTileDate'})
+    R.extend([el, s]); refs[ctx[0]]['data']['m_Children'].insert(0, {'rid': erid})
+    o.save_typetree(tt); print('form cards: match date added')
 
 def staff_search_ranges(objs):
     """Staff search: a line under the attribute filter giving each word's number range (staff searches only)."""

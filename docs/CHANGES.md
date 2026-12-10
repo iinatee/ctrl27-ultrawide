@@ -17,7 +17,8 @@
 | Conversations | Team meetings, press conferences | Reply panel 640px wide (was 475); player and journalist tiles wider so mood labels read in full |
 | Buttons | Everywhere | Hover and press colours fade over 0.1s instead of switching instantly |
 | Hover card legend | Player hover card | Key / Preferable legend hidden (no attributes are highlighted there) |
-| Hover card layout | Player hover card (CTRL 27's own) | The attribute table comes first, under the player's name; the side panel moves to the right under the report box, lined up with its divider and 70px wider (less ellipsis on role names), and reads Positional Ability, Info, then Contract |
+| Hover card layout | Player hover card (CTRL 27's own) | The attribute table comes first, under the player's name; the side panel moves to the right under the report box, lined up with its divider and 69px wider (less ellipsis on role names), and reads Positional Ability, Info, then Contract. The card is 69px wider to match, so the attributes and Form keep CTRL's width. The attribute table holds its full height from the start, so the card no longer grows a moment after it opens |
+| Hover card Form | Player hover card | Each match card shows the match date above the result (styling; the date itself comes from the layout patch) |
 | Fixture card | Portal → Fixture Schedule | Club names on the match card no longer cut short (long names ended in "...") |
 | Finances overview | Club → Finances → Overview | The four graphs are slightly shorter so the Income and Expenditure breakdowns show every row |
 | Tactics feedback | Club → Club Vision → Performance Feedback → Tactics | Formation, Build-up Play, Entertainment, Attacking and Defending sit side by side as five columns instead of one long list |
@@ -55,12 +56,14 @@
 |---|---|
 | `IndividualTrainingPlayerHeaderContent` | Praise Training and Criticise Training buttons (FM actions 1800548932 and 544892514) added beside the positions block in Training → Individual |
 | `SecondaryNavigationBar` | The bookmarks bar lists every bookmark rather than FM's limited number |
+| `RecruitmentSquadPlannerTableBlock` | Squad Planner table columns can be resized and moved by dragging their headers, as on the Squad screen |
 | `PlayerAttributesLargeBlock` | Player → Overview: each foot's number added after its footedness bar, coloured like an attribute. A player with no traits gets the Traits panel with its title and "No player traits" (FM's own text) instead of an empty space. The skin left that state blank |
 
 ### `ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle` (shared layouts)
 
 | Layout | Change |
 |---|---|
+| `PlayerFormBarChartItem` (CTRL 27's Form match card) | The match date, in FM's short date format, above each result in the hover card's Form section |
 | `PersonSearchAttributeFiltersMainBlock` | Staff search attribute filter: a line under the min / max dropdowns giving each word's number range (Unsuited 1–3, Reasonable 4–6, Competent 7–9, Average 10–11, Good 12–14, Very Good 15–17, Outstanding 18–19, Elite 20). Staff search only; player search is unchanged |
 | `AttributeBadge`, `AttributeBadgeNonPlayer` | Player attribute numbers, and staff attributes shown as numbers, take their colour from the same rating bands as staff attribute words (the skin colours them), instead of FM's attribute colour scheme. FM's Preferences → attribute colours no longer change these numbers. Since FM's December update, staff attributes as numbers is FM's own preference (Preferences → Display non-player attributes as numbers); the patch no longer changes staff attributes itself |
 
