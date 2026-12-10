@@ -38,6 +38,7 @@
 | Conversation replies | Speak-to replies, meetings, press conferences, interviews | Every option you can pick is a visible button (light surface, clear outline, a gap between options), brighter on hover; the suggested reply is outlined in the skin's accent colour |
 | Competitions Hub | Portal → News home | The two competitions share the column equally; the first league's table was squeezed to a single row |
 | Position pickers | Player search filters, Squad Planner | Picked positions on the pitch stand out from the rest; Squad Planner position issues are drawn as a full outline exactly around the position |
+| Thematic font text | Everywhere | Text in the skin's thematic font (headings, tab labels, names on the hover card and profiles) is drawn with Unity's standard text generator. Inside buttons and tooltips FM uses the advanced generator, which can't use the skin's plain .ttf font: it logged "FontAsset is invalid" with a stack trace several thousand times a session and then drew the text the standard way anyway |
 
 ## Layout patch (`patch_bundles.py`)
 
@@ -58,7 +59,7 @@
 |---|---|
 | `IndividualTrainingPlayerHeaderContent` | Praise Training and Criticise Training buttons (FM actions 1800548932 and 544892514) added beside the positions block in Training → Individual |
 | `SecondaryNavigationBar` | The bookmarks bar lists every bookmark rather than FM's limited number |
-| `PlayerReportPreviewTooltipContent` (CTRL 27's player hover card) | Positional Ability lists the player's In Possession roles (it listed Out of Possession roles), and the attribute table highlights the key and preferable attributes for the player's best In Possession role, using a hidden copy of the profile's role table that picks that role | A Weak Foot row under Preferred Foot shows the other foot's strength (word and bars), a copy of the card's Preferred Foot row with the feet swapped |
+| `PlayerReportPreviewTooltipContent` (CTRL 27's player hover card) | Positional Ability lists the player's In Possession roles (it listed Out of Possession roles), and the attribute table highlights the key and preferable attributes for the player's best In Possession role, using a hidden copy of the profile's role table that picks that role | A Weak Foot row under Preferred Foot shows the other foot's strength (word and bars), a copy of the card's Preferred Foot row with the feet swapped. The card's two team-context remappers no longer map `competition` to `comp`, which the card doesn't have (FM logged a Critical error with a stack trace twice every time the card opened) |
 | `PlayerAttributesLargeBlock` | Player → Overview: each foot's number added after its footedness bar, coloured like an attribute. A player with no traits gets the Traits panel with its title and "No player traits" (FM's own text) instead of an empty space. The skin left that state blank |
 
 ### `ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle` (shared layouts)
@@ -79,3 +80,9 @@
 | `PlayerReportOverviewComposition-Large` (Player → Overview, large layout) | FM's Performance Data tile (percentile radar against players in the same position, with its written summary) added under the attributes, 8 columns wide. Season Stats moves beside it (8×2), with Happiness, Fitness, Form and Training as four 2×2 tiles underneath; Career Stats grows to 4×4. The page is two rows taller. A layout you have customised and saved in-game takes precedence |
 | `TeamNewsPanelGridComposition-Large` (match day → Team News) | Opposition changes / team sheet / staff advice at 5 / 10 / 5 columns instead of 4 / 8 / 4, so players' full positions show |
 | `TeamTalkCardGridComposition` (match day → Team Talk) | Player table 12 columns wide instead of 8, so Body Language and Form are no longer cut off |
+
+## Load-time checksums (installer)
+
+| File | Change |
+|---|---|
+| `fm_Data\StreamingAssets\aa\catalog.bin` (backed up first) | The CRC stored for each bundle a skin has changed (CTRL 27 changes 14, this add-on 4; found as the bundles newer than the catalog) is set to 0, which tells Unity not to check it. With the stale CRCs, every start read each changed bundle in full to check it (the two background bundles are 122 MB and 174 MB), logged "CRC Mismatch ... Will not load AssetBundle", then loaded it anyway. Every other bundle keeps its check. Uninstall puts the original catalog back; a game update replaces it, so run the installer again afterwards |

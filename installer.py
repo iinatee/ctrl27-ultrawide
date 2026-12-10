@@ -3,6 +3,7 @@
 Installs, updates or removes the add-on:
   1. copies widescreen.uss into the CTRL 27 skin and adds its @import line to main.uss
   2. backs up FM's four layout files, patches them (patch_bundles.py) and copies the patched files into the game
+  3. backs up the game's catalog.bin and turns off its load-time CRC check for the bundles skins have changed
 
 Backups and a record of what was installed are kept in
   Documents\\Sports Interactive\\Football Manager 27\\skins\\ctrl27-ultrawide-backup\\
@@ -14,7 +15,7 @@ Options (mainly for testing):  --skin-dir <ctrl-27 folder>  --game-dir <FM27 ins
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 
-VERSION = '1.0.1'
+VERSION = '1.0.2'
 NAME = 'ctrl27-ultrawide'
 IMPORT_LINE = '@import url("styles/widescreen.uss"); /* ctrl27-ultrawide */'
 LAYOUT_SUBDIR = os.path.join('fm_Data', 'StreamingAssets', 'aa', 'StandaloneWindows64')
@@ -223,6 +224,59 @@ def remove_layouts(game, bdir):
     st['patched'] = {}; save_state(bdir, st)
 
 
+# ---------------------------------------------------------------- part 3: load-time checksums
+# The game's Addressables catalog (catalog.bin) holds a CRC for every asset bundle. A bundle changed by a skin (CTRL 27 changes a
+# dozen, this add-on four) no longer matches it, so at every start FM reads the whole bundle to check it, logs "CRC Mismatch ...
+# Will not load AssetBundle", and then loads it anyway. Some of these bundles are over 100 MB. Setting the CRC of each changed
+# bundle to 0 tells Unity not to check that bundle; every other bundle keeps its check.
+CATALOG = os.path.join('fm_Data', 'StreamingAssets', 'aa', 'catalog.bin')
+
+
+def catalog_crc_offset(cat, bundle):
+    """position of a bundle's CRC in catalog.bin (Addressables 2.x binary catalog), found from the bundle's file name"""
+    import struct
+    key = ('\\StandaloneWindows64\\' + bundle).encode()
+    hits = [m.start() for m in re.finditer(re.escape(key), cat)]
+    if len(hits) != 1: return None
+    start = cat.rfind(b'{UnityEngine.AddressableAssets.Addressables.RuntimePath}', 0, hits[0])
+    if start < 4 or struct.unpack('<I', cat[start - 4:start])[0] != hits[0] + len(key) - start: return None
+    ptr = struct.pack('<I', start)              # a string is referenced by the position of its text; its length comes before it
+    found = []
+    for m in re.finditer(re.escape(ptr), cat):
+        off = m.start() - 24                    # the request options: ..., hash string, CRC, ..., bundle path
+        if m.start() % 2 or off < 4: continue
+        hs = struct.unpack('<I', cat[off - 4:off])[0]
+        if 4 <= hs < len(cat) - 32 and struct.unpack('<I', cat[hs - 4:hs])[0] == 32 and re.fullmatch(rb'[0-9a-f]{32}', cat[hs:hs + 32]):
+            found.append(off)
+    return found[0] if len(found) == 1 else None
+
+
+def install_catalog(game, bdir):
+    path = os.path.join(game, CATALOG); orig = os.path.join(bdir, 'originals', 'catalog.bin')
+    if not os.path.exists(path): say('  catalog.bin not found; skipped the load-time check.'); return
+    st = load_state(bdir); cur = sha(path)
+    if not (st.get('catalog') == cur and os.path.exists(orig)):        # not ours: the game's own (new after a game update)
+        os.makedirs(os.path.dirname(orig), exist_ok=True); shutil.copyfile(path, orig); st['catalog_date'] = os.path.getmtime(path)
+    cat = bytearray(open(orig, 'rb').read())
+    # the bundles changed since the game installed them: newer than the catalog that came with them
+    lay = os.path.join(game, LAYOUT_SUBDIR); since = st.get('catalog_date') or os.path.getmtime(orig)
+    names = [n for n in os.listdir(lay) if n.endswith('.bundle') and os.path.getmtime(os.path.join(lay, n)) > since + 60]
+    done = []
+    for n in names:
+        off = catalog_crc_offset(bytes(cat), n)
+        if off is not None: cat[off:off + 4] = b'\0\0\0\0'; done.append(n)
+    open(path, 'wb').write(bytes(cat))
+    st['catalog'] = sha(path); st['catalog_unchecked'] = done; save_state(bdir, st)
+    say(f'  Load-time check skipped for the {len(done)} changed bundles.')
+
+
+def remove_catalog(game, bdir):
+    path = os.path.join(game, CATALOG); orig = os.path.join(bdir, 'originals', 'catalog.bin'); st = load_state(bdir)
+    if os.path.exists(path) and st.get('catalog') == sha(path) and os.path.exists(orig):
+        shutil.copyfile(orig, path); say('  catalog.bin restored.')
+    st.pop('catalog', None); st.pop('catalog_unchecked', None); save_state(bdir, st)
+
+
 # ---------------------------------------------------------------- main
 def main():
     say(f'{NAME} installer {VERSION}')
@@ -257,12 +311,14 @@ def main():
             say('Installing...')
             install_styles(skin)
             install_layouts(game, bdir)
+            install_catalog(game, bdir)
             say(); say('Done. Start Football Manager 27.')
             say('Tip: in a match, Settings cog > Interface > Match Information Display: Small.')
         else:
             say('Removing...')
             remove_styles(skin)
             remove_layouts(game, bdir)
+            remove_catalog(game, bdir)
             say(); say('Done. The add-on has been removed.')
     except PermissionError as e:
         say(f'\nWindows refused to write a file:\n  {e.filename}\nRight-click the installer and choose "Run as administrator", then try again.')

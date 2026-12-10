@@ -461,6 +461,19 @@ def ui_trees():
                 t.save(); print('player hover card: weak foot row added')
             else: print('SKIP: weak foot row parts not found', done)
         else: print('SKIP: player hover card preferred foot not found')
+    # 10. Player hover card: CTRL 27's two remappers that supply the card's team context also map `competition` to `comp`. The card
+    #     has no `comp` and nothing on it reads `competition`, so each time the card opened FM logged a Critical "Failed to remap
+    #     branch comp" with a stack trace, twice. The mapping is dropped; the remappers' other mappings are unchanged.
+    if tip_name in objs:
+        t = Tree(objs[tip_name]); n = 0
+        for r in t.R:
+            d = r.get('data') or {}
+            ms = d.get('Mappings')
+            if ms and any(m.get('from') == 'competition' and m.get('to', {}).get('m_path') == 'comp' for m in ms) and \
+                    any(m.get('from') == 'humanteam' for m in ms):
+                d['Mappings'] = [m for m in ms if not (m.get('from') == 'competition' and m.get('to', {}).get('m_path') == 'comp')]; n += 1
+        if n: t.save(); print('player hover card: unused competition mapping removed', n)
+        else: print('SKIP: hover card competition mapping not found')
     # 7. (Removed) Squad Planner column resizing: FM does not keep custom views for this table, so a resized layout became a
     #    temporary "Copy of" view that was lost on leaving the screen. The column widths in table_views() give the names room instead.
     save(env, name)

@@ -17,6 +17,7 @@ Some highlights (the full list is in [docs/CHANGES.md](docs/CHANGES.md)):
 - **Tables** with better columns: Squad Planner, scout reports, Training → Individual, Loans, save/load lists, and the in-match Selection Info views.
 - **Tiles** spread across the full width of wide screens instead of stopping three-quarters of the way across.
 - **Training → Individual**: Praise Training and Criticise Training buttons on the player's page.
+- **Faster starts**: FM no longer reads every skin-changed bundle (some over 100 MB) to checksum it at each start, and no longer logs thousands of font warnings.
 - Many smaller fixes: labels that were cut off, conversation replies with visible outlines, the Traits panel shown when a player has none, clearer tile borders.
 
 ## Requirements
@@ -32,14 +33,14 @@ Some highlights (the full list is in [docs/CHANGES.md](docs/CHANGES.md)):
 1. Install CTRL 27 with FM27 Skins Manager, if you haven't already.
 2. Close Football Manager.
 3. Download **`ctrl27-ultrawide-installer.exe`** from the [latest release](https://github.com/iinatee/ctrl27-ultrawide/releases/latest) and run it.
-4. Choose **1 Install or update**. It finds your skin and game folders, backs up FM's layout files, adds the stylesheet and patches the layout files. Patching takes a minute or so.
+4. Choose **1 Install or update**. It finds your skin and game folders, backs up FM's layout files, adds the stylesheet, patches the layout files and stops FM re-checking the bundles skins have changed at every start. Patching takes a minute or so.
 5. Start FM.
 
 Windows may warn that the installer is from an unknown publisher, because it isn't code-signed. Choose **More info → Run anyway**. The script it's built from is `installer.py` in this repository, and the release is built from it by GitHub Actions, so you can check exactly what it does.
 
 Run the installer again whenever you need to:
 - **After a game update or re-applying CTRL 27:** choose Install again. It notices the new files, backs them up and patches them.
-- **To remove the add-on:** choose **2 Uninstall**. It puts FM's layout files back and takes the stylesheet out of the skin.
+- **To remove the add-on:** choose **2 Uninstall**. It puts FM's layout files and catalog back and takes the stylesheet out of the skin.
 
 Backups and a record of what was installed are kept in `Documents\Sports Interactive\Football Manager 27\skins\ctrl27-ultrawide-backup\`.
 
