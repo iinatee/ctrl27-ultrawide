@@ -175,7 +175,7 @@ def ui_trees():
         if 'references' not in t: continue
         rr = {r['rid']: r for r in t['references']['RefIds']}
         for r in t['references']['RefIds']:
-            d = r.get('data', {})
+            d = (r.get('data') or {})
             if d.get('m_FullTypeName', '').endswith('FMActionButton'):
                 fmab_type = d['m_FullTypeName']; fmab_sd = rr[d['m_SerializedData']['rid']]; break
         if fmab_sd: break
@@ -184,11 +184,11 @@ def ui_trees():
         def __init__(self, o):
             self.o = o; self.tt = o.read_typetree(); self.R = self.tt['references']['RefIds']
             self.refs = {r['rid']: r for r in self.R}
-            self.ids = {r['data'].get('m_Id') for r in self.R if 'data' in r}
+            self.ids = {r['data'].get('m_Id') for r in self.R if r.get('data')}
             self.next = max(self.refs) + 1
         def sd(self, r):
-            x = self.refs.get(r.get('data', {}).get('m_SerializedData', {}).get('rid'))
-            return x if x and 'data' in x else None
+            x = self.refs.get((r.get('data') or {}).get('m_SerializedData', {}).get('rid'))
+            return x if x and x.get('data') else None
         def named(self, n):
             return [rid for rid, r in self.refs.items() if self.sd(r) and self.sd(r)['data'].get('name') == n]
         def rid(self):
@@ -197,7 +197,7 @@ def ui_trees():
             while start in self.ids: start += 1
             self.ids.add(start); return start
         def plain_ve(self):
-            return next(r for r in self.R if r.get('data', {}).get('m_FullTypeName') == 'UnityEngine.UIElements.VisualElement' and self.sd(r))
+            return next(r for r in self.R if (r.get('data') or {}).get('m_FullTypeName') == 'UnityEngine.UIElements.VisualElement' and self.sd(r))
         def add_ve(self, parent, classes, name, uid_start, type_name=None, sd_template=None):
             src = self.plain_ve(); el = copy.deepcopy(src); sd = copy.deepcopy(sd_template or self.sd(src))
             erid, srid, uid = self.rid(), self.rid(), self.uid(uid_start)
@@ -243,7 +243,7 @@ def ui_trees():
     if 'SecondaryNavigationBar' in objs:
         o = objs['SecondaryNavigationBar']; tt = o.read_typetree()
         for r in tt['references']['RefIds']:
-            d = r.get('data', {})
+            d = (r.get('data') or {})
             if d.get('name') == 'BookmarksList':
                 d['Binding']['m_kind'] = 1
                 d['Binding']['m_direct']['Path']['m_path'] = 'gameworldsubtabsandbookmarks.CurrentSelectedBookmarksList'
@@ -260,7 +260,7 @@ def ui_trees():
     if prof and 'PlayerTraitsTooltipBlock' in objs:
         t = prof; tip = Tree(objs['PlayerTraitsTooltipBlock'])
         none_frame = tip.named('NoTraits-Frame'); none_txt = [k['rid'] for k in tip.refs[none_frame[0]]['data']['m_Children']] if none_frame else []
-        empties = [rid for rid, r in t.refs.items() if 'ctrl-profile-traits-empty' in (r.get('data', {}).get('m_Classes') or [])]
+        empties = [rid for rid, r in t.refs.items() if 'ctrl-profile-traits-empty' in ((r.get('data') or {}).get('m_Classes') or [])]
         n = 0
         for e in empties:
             if t.refs[e]['data']['m_Children']: continue
@@ -280,7 +280,7 @@ def ui_trees():
         t = prof; badge = Tree(bo)
         setter = next((rid for rid in badge.named('adjectives-container')
                        if b'ColourColumn' in bytes(badge.sd(badge.refs[rid])['data']['BindFunction']['m_inputs']['m_variable']['m_argumentBytes'])), None)
-        meters = [rid for rid, r in t.refs.items() if 'ctrl-profile-foot-meter' in (r.get('data', {}).get('m_Classes') or [])]
+        meters = [rid for rid, r in t.refs.items() if 'ctrl-profile-foot-meter' in ((r.get('data') or {}).get('m_Classes') or [])]
         n = 0
         for m in meters:
             box = t.refs[m]['data']['m_Parent']['rid']
@@ -307,10 +307,10 @@ def ui_trees():
     tip_name = 'PlayerReportPreviewTooltipContent'
     if tip_name in objs and objs[tip_name].read_typetree()['references']['RefIds']:
         t = Tree(objs[tip_name])
-        vc = [rid for rid, r in t.refs.items() if r.get('data', {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
+        vc = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
               and [p['value'] for p in r['data'].get('m_Properties', [])] == ['{InPossession}{Bool|0|}']]
-        scope = [rid for rid, r in t.refs.items() if 'ctrl-player-tooltip__table-scope' in (r.get('data', {}).get('m_Classes') or [])]
-        remap = [rid for rid, r in t.refs.items() if r.get('data', {}).get('m_FullTypeName') == 'SI.Bindable.BindingRemapper' and t.sd(r)
+        scope = [rid for rid, r in t.refs.items() if 'ctrl-player-tooltip__table-scope' in ((r.get('data') or {}).get('m_Classes') or [])]
+        remap = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingRemapper' and t.sd(r)
                  and any(m.get('from') == 'positionmask' for m in t.sd(r)['data'].get('Mappings') or [])]
         genv = UnityPy.load(os.path.join(SRC, 'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle'))
         rs = objects_by_name(genv).get('role_selector-large')
@@ -320,7 +320,7 @@ def ui_trees():
                 st.sd(st.refs[table[0]])['data']['Binding']['m_direct']['Path']['m_path'] == 'Person.PositionalAbilitiesRoleTable':
             # (a) In Possession roles in the Positional Ability list
             v = t.refs[vc[0]]['data']; v['m_Properties'][0]['value'] = '{InPossession}{Bool|1|}'
-            vsd = [r for r in t.R if r.get('data', {}).get('uxmlAssetId') == v['m_Id'] and 'ValueVariables' in r.get('data', {})]
+            vsd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == v['m_Id'] and 'ValueVariables' in (r.get('data') or {})]
             for x in vsd[0]['data']['ValueVariables']:
                 if x['m_name'] == 'InPossession': x['m_scopeValue']['m_serializedData'] = 'Bool|1|'
             # (b) the best In Possession role into the attribute table's rolemask: a remapper supplying the best position and
@@ -333,9 +333,19 @@ def ui_trees():
             t.R.extend([el, sd]); t.refs[w] = el; t.refs[srid] = sd
             wsd = t.sd(t.refs[w])['data']
             wsd['name'] = 'CtrlTooltipBestRole'
-            # keeps the positional section's own mappings (best position, the manager's team) and adds In Possession
-            wsd['Mappings'] = [m for m in wsd['Mappings'] if m.get('from') != 'InPossession'] + \
-                [{'m_serialisedType': 0, 'from': 'InPossession', 'to': {'m_path': 'const.True'}, 'type': {'id': 0}}]
+            # the profile role selector's own context for its role table (player, report, team), with the position it would select
+            # (positionmask, and selectedPositionMask which the selector maps onto it) pointing straight at the player's best position
+            rs_map = [c for c in st.sd(st.refs[[rid for rid, r in st.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.UI.ComponentElement'][0]])['data']['m_components']
+                      if 'Mappings' in (st.refs[c['rid']].get('data') or {})]
+            maps = [copy.deepcopy(m) for m in st.refs[rs_map[0]['rid']]['data']['Mappings'] if m['from'] != 'selectedPositionMask']
+            pos = {'m_serialisedType': 0, 'to': {'m_path': 'Player.BestPositionMask'}, 'type': {'id': 0}}
+            wsd['Mappings'] = maps + [dict(copy.deepcopy(pos), **{'from': 'positionmask'}), dict(copy.deepcopy(pos), **{'from': 'selectedPositionMask'})]
+            # In Possession as a variable of the attribute table's scope, as the profile's selector and the card's own role list have it
+            tv = [r for r in t.R if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
+                  and r['data']['m_Parent']['rid'] == scope[0]]
+            tvd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == tv[0]['data']['m_Id'] and 'ValueVariables' in r['data']]
+            tv[0]['data']['m_Properties'][0]['value'] += ',{InPossession}{Bool|1|}'
+            tvd[0]['data']['ValueVariables'].append({'m_name': 'InPossession', 'm_scopeValue': {'m_serializedData': 'Bool|1|'}})
             tb = t.clone(st, table[0], w, 1710008011, classes=['ctrl-player-tooltip__best-role-table'])
             tsd = t.sd(t.refs[tb])['data']
             tsd.update({'name': 'CtrlTooltipBestRoleTable', 'SelectionMode': 1, 'DefaultSelectFirstElement': 1})
@@ -345,6 +355,95 @@ def ui_trees():
             t.save(); print('player hover card: In Possession roles, best-role attributes highlighted')
         else: print('SKIP: player hover card is not the layout this was written for')
     else: print('SKIP: no', tip_name)
+    # 9. Player hover card: a Weak Foot row under Morale. It is a copy of the card's own Preferred Foot row, whose setter picks the
+    #    preferred foot's strength (left foot's if the player prefers his left, otherwise the right foot's) for the bars; the copy
+    #    has left and right swapped in every case, so it always shows the other foot, and its text is that foot's strength word.
+    if tip_name in objs:
+        t = Tree(objs[tip_name])
+        def path_arg(b, old, new):
+            """visual-function arguments: replace BindingPath argument `old` with `new`, fixing the argument's length"""
+            tn = b'>SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]'
+            o, n = tn + b'\x01' + bytes([len(old)]) + old.encode(), tn + b'\x01' + bytes([len(new)]) + new.encode()
+            i = b.index(o) - 4
+            assert int.from_bytes(b[i:i + 4], 'little') == len(o), 'unexpected argument layout'
+            return b[:i] + len(n).to_bytes(4, 'little') + n + b[i + 4 + len(o):]
+        def deep(src_rid, parent_rid):
+            """copy an element and everything under it, components included; returns the new rid"""
+            src = t.refs[src_rid]; el = copy.deepcopy(src); erid = t.rid(); uid = t.uid(1710009001)
+            old_id = src['data']['m_Id']; el['rid'] = erid; el['data']['m_Id'] = uid; t.R.append(el); t.refs[erid] = el
+            parent = t.refs[parent_rid]['data']
+            if 'm_SerializedData' not in el['data']:                     # a component: data lives in the parent's m_components
+                el['data']['m_ParentId'] = parent['m_Id']; el['data']['m_Parent'] = {'rid': parent_rid}; return erid
+            el['data']['m_Parent'] = {'rid': parent_rid}
+            sd = copy.deepcopy(t.sd(src)); srid = t.rid(); sd['rid'] = srid; sd['data']['uxmlAssetId'] = uid
+            t.R.append(sd); t.refs[srid] = sd; el['data']['m_SerializedData'] = {'rid': srid}
+            kids = el['data']['m_Children']; el['data']['m_Children'] = []; ids = {}
+            for k in kids:
+                nk = deep(k['rid'], erid); el['data']['m_Children'].append({'rid': nk}); ids[t.refs[k['rid']]['data']['m_Id']] = t.refs[nk]['data']['m_Id']
+            if 'm_components' in sd['data']:
+                comps = []
+                for c in sd['data']['m_components']:
+                    cd = copy.deepcopy(t.refs[c['rid']]); crid = t.rid(); cd['rid'] = crid; cd['data']['uxmlAssetId'] = ids[cd['data']['uxmlAssetId']]
+                    t.R.append(cd); t.refs[crid] = cd; comps.append({'rid': crid})
+                sd['data']['m_components'] = comps
+            return erid
+        info = [rid for rid, r in t.refs.items() if t.sd(r) and t.sd(r)['data'].get('name') == 'PlayerTooltipInfo']
+        morale = [rid for rid, r in t.refs.items() if t.sd(r) and t.sd(r)['data'].get('name') == 'PlayerTooltipHappiness']
+        setters = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('uxmlAssetId') is not None and r['data'].get('BindFunction')
+                   and isinstance(r['data']['BindFunction'], list) and r['data'].get('ReferenceVariables')
+                   and [v['m_name'] for v in r['data']['ReferenceVariables']] == ['footednessValue']]
+        foot = None
+        if len(setters) == 1:      # the Preferred Foot field: the field whose component element holds that setter
+            cid = t.refs[setters[0]]['data']['uxmlAssetId']
+            comp_el = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_Id') == cid]
+            if comp_el:
+                ce = t.refs[comp_el[0]]['data']['m_ParentId']
+                ce_rid = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_Id') == ce]
+                if ce_rid: foot = t.refs[ce_rid[0]]['data']['m_Parent']['rid']
+        if len(info) == 1 and len(morale) == 1 and foot and 'ctrl-player-tooltip__field' in t.refs[foot]['data']['m_Classes']:
+            new = deep(foot, info[0])
+            t.refs[new]['data']['m_Classes'] = t.refs[new]['data']['m_Classes'] + ['ctrl-player-tooltip__weak-foot']
+            kids = t.refs[info[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(morale[0]) + 1, {'rid': new})
+            def walk(rid):
+                yield rid
+                for k in t.refs[rid]['data'].get('m_Children', []): yield from walk(k['rid'])
+            sub = list(walk(new)); done = set()
+            for rid in sub:
+                d = t.refs[rid]['data']; sd = t.sd(t.refs[rid])
+                if d['m_FullTypeName'] == 'SI.Bindable.SIText' and 'body-sm-strong' in d['m_Classes'] and 'label' not in done:
+                    tb = sd['data']['TextBinding']; tb['m_kind'] = 0
+                    tb['m_visualFunction'] = {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}
+                    sd['data'].update({'text': 'Weak Foot', 'text_UxmlAttributeFlags': 1, 'DebugDisplay': 'Weak Foot'}); done.add('label')
+                if sd and 'm_components' in sd['data']:
+                    for c in sd['data']['m_components']:
+                        cd = t.refs[c['rid']]['data']
+                        if 'Mappings' in cd:                          # remapper: keep only player -> Person
+                            cd['Mappings'] = [m for m in cd['Mappings'] if m['from'] == 'player']; done.add('remap')
+                        if cd.get('ReferenceVariables') and cd.get('BindFunction'):
+                            fns = []
+                            for f in cd['BindFunction']:
+                                b = bytes(f['m_inputs']['m_variable']['m_argumentBytes'])
+                                if b'player.Footedness.LeftFootedness' in b: b = path_arg(b, 'player.Footedness.LeftFootedness', 'player.Footedness.RightFootedness')
+                                elif b'player.Footedness.RightFootedness' in b: b = path_arg(b, 'player.Footedness.RightFootedness', 'player.Footedness.LeftFootedness')
+                                else: raise ValueError('unexpected foot setter')
+                                f['m_inputs']['m_variable']['m_argumentBytes'] = list(b); fns.append(f)
+                                g = copy.deepcopy(f); gb = path_arg(b, 'footednessValue', 'footednessString')
+                                src = 'player.Footedness.RightFootedness' if b'RightFootedness' in gb else 'player.Footedness.LeftFootedness'
+                                gb = path_arg(gb, src, src + 'String'); g['m_inputs']['m_variable']['m_argumentBytes'] = list(gb); fns.append(g)
+                            cd['BindFunction'] = fns
+                            cd['ReferenceVariables'] = cd['ReferenceVariables'] + [dict(cd['ReferenceVariables'][0], m_name='footednessString')]
+                            done.add('setter')
+                # the components' own (editor) property strings, kept in step with their data
+                if d['m_FullTypeName'] == 'SI.Bindable.BindingRemapperComponent':
+                    d['m_Properties'] = [{'name': 'mappings', 'value': 'player:Person:person'}]
+                if d['m_FullTypeName'] == 'SI.Bindable.BindingSetterComponent':
+                    v = d['m_Properties'][1]['value']; v = v.replace('player.Footedness.LeftFootedness', '\0').replace('player.Footedness.RightFootedness', 'player.Footedness.LeftFootedness').replace('\0', 'player.Footedness.RightFootedness')
+                    d['m_Properties'] = [{'name': d['m_Properties'][0]['name'], 'value': 'footednessValue:invalid:False,footednessString:invalid:False'},
+                                         {'name': d['m_Properties'][1]['name'], 'value': v}]
+            if done == {'label', 'remap', 'setter'}:
+                t.save(); print('player hover card: weak foot row added')
+            else: print('SKIP: weak foot row parts not found', done)
+        else: print('SKIP: player hover card preferred foot not found')
     # 7. (Removed) Squad Planner column resizing: FM does not keep custom views for this table, so a resized layout became a
     #    temporary "Copy of" view that was lost on leaving the screen. The column widths in table_views() give the names room instead.
     save(env, name)
@@ -367,8 +466,8 @@ def form_dates(objs):
     if vta not in objs: print('SKIP: no', vta); return
     o = objs[vta]; tt = o.read_typetree(); R = tt['references']['RefIds']; refs = {r['rid']: r for r in R}
     def sd(rs, r):
-        x = rs.get(r.get('data', {}).get('m_SerializedData', {}).get('rid')); return x if x and 'data' in x else None
-    ctx = [rid for rid, r in refs.items() if 'ctrl-form-tile__context' in (r.get('data', {}).get('m_Classes') or [])
+        x = rs.get((r.get('data') or {}).get('m_SerializedData', {}).get('rid')); return x if x and 'data' in x else None
+    ctx = [rid for rid, r in refs.items() if 'ctrl-form-tile__context' in ((r.get('data') or {}).get('m_Classes') or [])
            and r['data'].get('m_FullTypeName', '').endswith('BindingRemapper')]
     if len(ctx) != 1 or any((sd(refs, r) or {}).get('data', {}).get('name') == 'CtrlFormTileDate' for r in R):
         print('SKIP: form card is not the layout this was written for'); return
@@ -398,10 +497,10 @@ def staff_search_ranges(objs):
     if vta not in objs: print('SKIP: no', vta); return
     o = objs[vta]; tt = o.read_typetree(); R = tt['references']['RefIds']; refs = {r['rid']: r for r in R}
     def sd(r):
-        x = refs.get(r.get('data', {}).get('m_SerializedData', {}).get('rid')); return x if x and 'data' in x else None
+        x = refs.get((r.get('data') or {}).get('m_SerializedData', {}).get('rid')); return x if x and 'data' in x else None
     def named(n): return [rid for rid, r in refs.items() if sd(r) and sd(r)['data'].get('name') == n]
     cv = named('conditions-visible'); andt = named('and-text'); andv = named('and-text-visisble')
-    staff = any(m.get('from') == 'isstaffsearch' for r in R for m in (r.get('data', {}).get('Mappings') or []))
+    staff = any(m.get('from') == 'isstaffsearch' for r in R for m in ((r.get('data') or {}).get('Mappings') or []))
     if not cv or not andt or not andv or not staff: print('SKIP: staff filter parts not found'); return
     bv = refs[cv[0]]['data']['m_Children'][0]['rid']          # BindingVariables holding the row
     ids = {r['data'].get('m_Id') for r in R if 'data' in r}; nxt = [max(refs) + 1]
@@ -436,7 +535,7 @@ def attribute_colours(objs):
     tt = objs['AttributeBadgeNonPlayer'].read_typetree(); refs = {r['rid']: r for r in tt['references']['RefIds']}
     staff_fn = None
     for r in tt['references']['RefIds']:
-        d = r.get('data', {})
+        d = (r.get('data') or {})
         if d.get('name') == 'adjectives-container' and isinstance(d.get('BindFunction'), dict):
             b = bytes(d['BindFunction']['m_inputs']['m_variable']['m_argumentBytes'])
             if b'ColourColumn' in b and b'\x01\x08minValue' in b: staff_fn = d['BindFunction']
@@ -445,7 +544,7 @@ def attribute_colours(objs):
         if vta not in objs: print('SKIP: no', vta); continue
         o = objs[vta]; tt = o.read_typetree(); n = 0
         for r in tt['references']['RefIds']:
-            bf = r.get('data', {}).get('BindFunction')
+            bf = (r.get('data') or {}).get('BindFunction')
             if isinstance(bf, dict) and bf['m_target']['m_guid'] != staff_fn['m_target']['m_guid'] \
                     and bytes(bf['m_inputs']['m_variable']['m_argumentBytes']).endswith(b'\x01\x08minValue'):
                 r['data']['BindFunction'] = copy.deepcopy(staff_fn); n += 1
