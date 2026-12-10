@@ -25,6 +25,21 @@ def _write_value_safe(value, node, writer, config):
     return _write_value(value, node, writer, config)
 _tth.write_value = _write_value_safe
 
+# UnityPy reads an object from its original bytes even after save_typetree(), so a second step that opens the same object
+# would start from the original and its save would throw away the first step's changes. Every saved tree is kept and handed
+# back on the next read, so the steps' changes add up.
+from UnityPy.files.ObjectReader import ObjectReader as _OR
+_saved_trees = {}
+_or_read, _or_save = _OR.read_typetree, _OR.save_typetree
+def _read_kept(self, *a, **k):
+    kept = _saved_trees.get(id(self))           # the object itself is kept too, so its id can't be reused meanwhile
+    if not a and not k and kept and kept[0] is self: return kept[1]
+    return _or_read(self, *a, **k)
+def _save_kept(self, tree, *a, **k):
+    _saved_trees[id(self)] = (self, tree)
+    return _or_save(self, tree, *a, **k)
+_OR.read_typetree, _OR.save_typetree = _read_kept, _save_kept
+
 SRC = OUT = None   # set by patch()
 
 BUNDLES = ('ui-tableviews_assets_all.bundle', 'ui-tileslayouts_assets_all.bundle',
@@ -47,11 +62,24 @@ def objects_by_name(env):
     return out
 
 def retarget(b, path):
-    """visual-function arguments: change the last argument (a BindingPath) to `path`"""
+    """visual-function arguments: change the last BindingPath argument to `path`, keeping any arguments after it"""
     tn = b'>SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]'
     i = b.rindex(tn) - 4
+    end = i + 4 + int.from_bytes(b[i:i + 4], 'little')
     p = path.encode()
-    return b[:i] + (len(tn) + 2 + len(p)).to_bytes(4, 'little') + tn + b'\x01' + bytes([len(p)]) + p
+    return b[:i] + (len(tn) + 2 + len(p)).to_bytes(4, 'little') + tn + b'\x01' + bytes([len(p)]) + p + b[end:]
+
+def badge_setter(src):
+    """FM's own colour setter for staff attributes (in AttributeBadgeNonPlayer): the element, its text, and its function.
+    It reads NonPlayerAttributeDataCollection's ColourColumn (classes coaching-rating-*-text-colour) for `minValue`."""
+    env = UnityPy.load(os.path.join(src, 'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle'))
+    for o in env.objects:
+        if o.type.name != 'MonoBehaviour': continue
+        try:
+            if o.peek_name() != 'AttributeBadgeNonPlayer': continue
+        except Exception: continue
+        return o
+    return None
 
 # ---------------------------------------------------------------- table views (column layouts)
 def table_views():
@@ -89,7 +117,7 @@ def table_views():
         col('club-icon-only-small', frm='SearchResultsTableContract'), col('contract-expiry-date', 110, 100, -1),
         col('scouting-costs', frm=ST), col('transfer-value', frm=ST), col('scouted-min-wage', frm=ST), col('scouted-max-wage', frm=ST),
         col('scout-opinion-current-ability', frm=ST), col('scout-opinion-potential-ability', frm=ST),
-        col('tactical-effectiveness-gauge-no-sort', frm='SearchResultsTableScoutPosition'),
+        col('tactical-effectiveness-gauge', frm='SearchResultsTableScoutPosition'),
         col('recommendation-short-text', frm=ST), col('recommendation-grade-only', frm=ST), col('days-since-last-scouted', frm=ST)])
     TR = 'IndividualTrainingDetailedViewTable'
     setview(TR, [col('portrait-name-job', frm=TR), col('portrait-name-position', frm=TR), col('age', 50, 50, -1), col('position', frm=TR),
@@ -219,28 +247,16 @@ def ui_trees():
                 d['Binding']['m_direct']['Path']['m_path'] = 'gameworldsubtabsandbookmarks.CurrentSelectedBookmarksList'
                 print('bookmarks list: all bookmarks')
         o.save_typetree(tt)
-    # 4. Staff attributes as numbers (1-20) instead of words ("Good", "Very Good") on profiles, cards and tables.
-    #    Profile rows bind the attribute's value instead of its description; table cells borrow the number cell's text.
-    for vta in ('NonPlayerAttributeCell', 'NonPlayerAttributeWithIconCell'):
-        if vta not in objs: print('SKIP: no', vta); continue
-        o = objs[vta]; tt = o.read_typetree(); n = 0
-        for r in tt['references']['RefIds']:
-            d = r.get('data', {})
-            if d.get('name') == 'attribute-value' and 'TextBinding' in d and d['TextBinding']['m_direct']['Path']['m_path'] == 'attributebind.DisplayString':
-                d['TextBinding']['m_direct']['Path']['m_path'] = 'attributebind.PropertyValue'; n += 1
-        o.save_typetree(tt); print('staff attributes as numbers in', vta, n)
-    if 'NonPlayerAttributeTableCell' in objs and 'NonPlayerAttributeNumberTableCell' in objs:
-        num = next(r['data']['TextBinding'] for r in objs['NonPlayerAttributeNumberTableCell'].read_typetree()['references']['RefIds']
-                   if r.get('data', {}).get('name') == 'text' and 'TextBinding' in r['data'])
-        o = objs['NonPlayerAttributeTableCell']; tt = o.read_typetree()
-        for r in tt['references']['RefIds']:
-            d = r.get('data', {})
-            if d.get('name') == 'text' and 'TextBinding' in d: d['TextBinding'] = copy.deepcopy(num); print('staff attribute table cells as numbers')
-        o.save_typetree(tt)
+    # 4. (Removed) Staff attributes as numbers: FM 27's December update added its own preference for this
+    #    (display_non_player_attributes_as_numbers), used by profiles, tables and staff search alike. global_trees() colours
+    #    the numbers the same way as player attributes.
+    # Steps 5 and 6 both change the player profile block. It is opened once and saved once: reading a tree again after
+    # saving it returns the original here, so a second open would throw away the first step's changes.
+    prof = Tree(objs['PlayerAttributesLargeBlock']) if 'PlayerAttributesLargeBlock' in objs else None
     # 5. Player profile traits: with no traits, the panel keeps its "Traits" title and says "No player traits"
     #    (the skin leaves that state empty). Title copied from the panel's own content state, text from FM's traits tooltip.
-    if 'PlayerAttributesLargeBlock' in objs and 'PlayerTraitsTooltipBlock' in objs:
-        t = Tree(objs['PlayerAttributesLargeBlock']); tip = Tree(objs['PlayerTraitsTooltipBlock'])
+    if prof and 'PlayerTraitsTooltipBlock' in objs:
+        t = prof; tip = Tree(objs['PlayerTraitsTooltipBlock'])
         none_frame = tip.named('NoTraits-Frame'); none_txt = [k['rid'] for k in tip.refs[none_frame[0]]['data']['m_Children']] if none_frame else []
         empties = [rid for rid, r in t.refs.items() if 'ctrl-profile-traits-empty' in (r.get('data', {}).get('m_Classes') or [])]
         n = 0
@@ -253,44 +269,55 @@ def ui_trees():
             t.refs[e]['data']['m_Children'].append({'rid': t.clone(t, title[0], e, 1710005001)})
             t.refs[e]['data']['m_Children'].append({'rid': t.clone(tip, none_txt[0], e, 1710005101, ['body-sm', 'global-text-secondary', 'ctrl-profile-traits-none'])})
             n += 1
-        t.save(); print('profile traits: empty state filled in', n)
+        print('profile traits: empty state filled in', n)
     else: print('SKIP: traits templates not found')
     # 6. Player profile footedness: each foot's number (1-20) after its bar, coloured like an attribute.
-    #    The colour setter and number are copied from the staff attribute cell, pointed at the foot's value.
-    if 'PlayerAttributesLargeBlock' in objs and 'NonPlayerAttributeCell' in objs:
-        t = Tree(objs['PlayerAttributesLargeBlock']); npc = Tree(objs['NonPlayerAttributeCell'])
-        val = npc.named('attribute-value')
-        setter = npc.refs[val[0]]['data']['m_Parent']['rid'] if val else None
+    #    The colour setter and its text are copied from FM's staff attribute badge, pointed at the foot's value.
+    bo = badge_setter(SRC)
+    if prof and bo:
+        t = prof; badge = Tree(bo)
+        setter = next((rid for rid in badge.named('adjectives-container')
+                       if b'ColourColumn' in bytes(badge.sd(badge.refs[rid])['data']['BindFunction']['m_inputs']['m_variable']['m_argumentBytes'])), None)
         meters = [rid for rid, r in t.refs.items() if 'ctrl-profile-foot-meter' in (r.get('data', {}).get('m_Classes') or [])]
         n = 0
         for m in meters:
             box = t.refs[m]['data']['m_Parent']['rid']
             if any('ctrl-profile-foot-number' in (t.refs[k['rid']]['data'].get('m_Classes') or []) for k in t.refs[box]['data']['m_Children']): continue
             if not setter: break
-            st = t.clone(npc, setter, box, 1710007001, ['ctrl-profile-foot-number'])
-            f = t.sd(t.refs[st])['data']['BindFunction']['m_inputs']['m_variable']
+            st = t.clone(badge, setter, box, 1710007001, ['ctrl-profile-foot-number'])
+            sdd = t.sd(t.refs[st])['data']; sdd['name'] = ''
+            f = sdd['BindFunction']['m_inputs']['m_variable']
             f['m_argumentBytes'] = list(retarget(bytes(f['m_argumentBytes']), 'footednessValue'))
             txt = t.refs[st]['data']['m_Children'][0]['rid']
-            d = t.sd(t.refs[txt])['data']; d['TextBinding']['m_direct']['Path']['m_path'] = 'footednessValue'; d['DebugDisplay'] = '15'
+            d = t.sd(t.refs[txt])['data']; d['name'] = ''; d['TextBinding']['m_direct']['Path']['m_path'] = 'footednessValue'
+            if 'DebugDisplay' in d: d['DebugDisplay'] = '15'
             t.refs[txt]['data']['m_Classes'] = ['body-md-strong', 'ctrl-profile-foot-number-text']
             t.refs[box]['data']['m_Children'].append({'rid': st}); n += 1
-        t.save(); print('profile footedness numbers added', n)
+        print('profile footedness numbers added', n)
+    else: print('SKIP: footedness: profile block or staff badge not found')
+    if prof: prof.save()
     save(env, name)
 
 def global_trees():
-    """Staff search: a line under the attribute filter giving each word's number range (staff only)."""
+    """Staff search ranges line, and attribute colours (players and staff) taken from the skin."""
     name = 'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle'
     if not os.path.exists(os.path.join(SRC, name)): print('SKIP: no', name); return
     env = load(name); objs = objects_by_name(env)
+    staff_search_ranges(objs)
+    attribute_colours(objs)
+    save(env, name)
+
+def staff_search_ranges(objs):
+    """Staff search: a line under the attribute filter giving each word's number range (staff searches only)."""
     vta = 'PersonSearchAttributeFiltersMainBlock'
     if vta not in objs: print('SKIP: no', vta); return
     o = objs[vta]; tt = o.read_typetree(); R = tt['references']['RefIds']; refs = {r['rid']: r for r in R}
     def sd(r):
         x = refs.get(r.get('data', {}).get('m_SerializedData', {}).get('rid')); return x if x and 'data' in x else None
     def named(n): return [rid for rid, r in refs.items() if sd(r) and sd(r)['data'].get('name') == n]
-    cv = named('conditions-visible'); andt = named('and-text')
-    staff_vis = [rid for rid, r in refs.items() if sd(r) and sd(r)['data'].get('Binding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'isstaffsearch']
-    if not cv or not andt or not staff_vis: print('SKIP: staff filter parts not found'); return
+    cv = named('conditions-visible'); andt = named('and-text'); andv = named('and-text-visisble')
+    staff = any(m.get('from') == 'isstaffsearch' for r in R for m in (r.get('data', {}).get('Mappings') or []))
+    if not cv or not andt or not andv or not staff: print('SKIP: staff filter parts not found'); return
     bv = refs[cv[0]]['data']['m_Children'][0]['rid']          # BindingVariables holding the row
     ids = {r['data'].get('m_Id') for r in R if 'data' in r}; nxt = [max(refs) + 1]
     def newrid():
@@ -303,7 +330,9 @@ def global_trees():
         el['rid'] = erid; el['data'].update({'m_Id': uid, 'm_Parent': {'rid': parent}, 'm_Children': [], 'm_Classes': classes, 'm_SerializedData': {'rid': srid}, 'm_RuleIndex': -1})
         s['rid'] = srid; s['data']['uxmlAssetId'] = uid; s['data'].update(sd_update)
         R.extend([el, s]); refs[erid] = el; refs[srid] = s; return erid
-    vis = copy_el(staff_vis[0], bv, 1710006001, [], {})
+    # visibility: a copy of the "and" text's SIVisible, bound to isstaffsearch (set by this block's remapper)
+    vb = copy.deepcopy(sd(refs[andv[0]])['data']['Binding']); vb['m_kind'] = 1; vb['m_direct']['Path']['m_path'] = 'isstaffsearch'
+    vis = copy_el(andv[0], bv, 1710006001, [], {'name': 'ctrl-staff-filter-ranges-visible', 'Binding': vb, 'InvertDirectBinding': 0})
     text = ('Ranges:  Unsuited 1-3  ·  Reasonable 4-6  ·  Competent 7-9  ·  Average 10-11  ·  Good 12-14  ·  '
             'Very Good 15-17  ·  Outstanding 18-19  ·  Elite 20')
     tb = copy.deepcopy(sd(refs[andt[0]])['data']['TextBinding']); tb['m_kind'] = 0
@@ -313,31 +342,66 @@ def global_trees():
     refs[vis]['data']['m_Children'] = [{'rid': lab}]
     refs[bv]['data']['m_Children'].append({'rid': vis})
     o.save_typetree(tt); print('staff search: attribute ranges line added')
-    # Player attribute numbers (AttributeBadge, used on profiles, tables and cards) take the same colour classes as staff
-    # attributes (the coaching-rating bands), so both are coloured by the skin rather than by FM's colour scheme, and 20s
-    # lose their outline. FM's three colour setters (text, background, border) all get the staff colour function instead.
-    gw = UnityPy.load(os.path.join(SRC, 'ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle'))
+
+def attribute_colours(objs):
+    """Attribute numbers are coloured by the skin's eight bands (coaching-rating-*-text-colour in widescreen.uss) rather than by
+    FM's colour scheme, and 20s lose their outline: FM's colour setters on the player badge (AttributeBadge) and on the staff
+    badge's number mode (AttributeBadgeNonPlayer) all get the function FM itself uses for the staff badge's word mode."""
+    if 'AttributeBadgeNonPlayer' not in objs: print('SKIP: no AttributeBadgeNonPlayer'); return
+    tt = objs['AttributeBadgeNonPlayer'].read_typetree(); refs = {r['rid']: r for r in tt['references']['RefIds']}
     staff_fn = None
-    for go in gw.objects:
-        if go.type.name != 'MonoBehaviour': continue
-        try:
-            if go.peek_name() != 'NonPlayerAttributeCell': continue
-        except Exception: continue
-        for r in go.read_typetree()['references']['RefIds']:
-            bf = r.get('data', {}).get('BindFunction')
-            if isinstance(bf, dict) and b'StyleColumn' in bytes(bf['m_inputs']['m_variable']['m_argumentBytes']): staff_fn = bf
-        break
-    if 'AttributeBadge' in objs and staff_fn:
-        o = objs['AttributeBadge']; tt = o.read_typetree(); n = 0
+    for r in tt['references']['RefIds']:
+        d = r.get('data', {})
+        if d.get('name') == 'adjectives-container' and isinstance(d.get('BindFunction'), dict):
+            b = bytes(d['BindFunction']['m_inputs']['m_variable']['m_argumentBytes'])
+            if b'ColourColumn' in b and b'\x01\x08minValue' in b: staff_fn = d['BindFunction']
+    if not staff_fn: print('SKIP: staff colour function not found'); return
+    for vta in ('AttributeBadge', 'AttributeBadgeNonPlayer'):
+        if vta not in objs: print('SKIP: no', vta); continue
+        o = objs[vta]; tt = o.read_typetree(); n = 0
         for r in tt['references']['RefIds']:
             bf = r.get('data', {}).get('BindFunction')
-            if isinstance(bf, dict) and bytes(bf['m_inputs']['m_variable']['m_argumentBytes']).endswith(b'minValue'):
-                nf = copy.deepcopy(staff_fn); v = nf['m_inputs']['m_variable']
-                v['m_argumentBytes'] = list(retarget(bytes(v['m_argumentBytes']), 'minValue'))
-                r['data']['BindFunction'] = nf; n += 1
-        o.save_typetree(tt); print('player attribute badges use the staff colour bands', n)
-    else: print('SKIP: AttributeBadge or staff colour function not found')
-    save(env, name)
+            if isinstance(bf, dict) and bf['m_target']['m_guid'] != staff_fn['m_target']['m_guid'] \
+                    and bytes(bf['m_inputs']['m_variable']['m_argumentBytes']).endswith(b'\x01\x08minValue'):
+                r['data']['BindFunction'] = copy.deepcopy(staff_fn); n += 1
+        o.save_typetree(tt); print('attribute colours from the skin in', vta, n)
+
+def profile_performance_chart(objs):
+    """Player profile (Overview, large layout): FM's Performance Data tile (8x4: the percentile spider chart and the written
+    performance summary) on the left under the attributes. Season Stats keeps its row; Career Stats runs down both rows; the
+    four small tiles sit under Season Stats. The tile needs only the player, as Season Stats does, so it works here as it
+    does on the Performance tab; it is also added to the Overview's tile list so the layout editor accepts it."""
+    comp, tset = objs.get('PlayerReportOverviewComposition-Large'), objs.get('PlayerReportOverviewTileSet')
+    descs = {n: objs.get(n) for n in ('PlayerPerformanceDataTileDescription', 'CareerStatsTileDescription')}
+    if not comp or not tset or not all(descs.values()): print('SKIP: profile overview parts not found'); return
+    def cfg(desc, w, h):
+        c = [c for c in desc.read_typetree()['<Configurations>k__BackingField'] if c['Size'] == {'x': w, 'y': h}]
+        return copy.deepcopy(c[0]) if c else None
+    perf_d = descs['PlayerPerformanceDataTileDescription']; perf_cfg = cfg(perf_d, 8, 4); career_cfg = cfg(descs['CareerStatsTileDescription'], 4, 4)
+    tt = comp.read_typetree(); gcs = tt['m_gridComponents']; by = {g['m_elementID']: g for g in gcs}
+    need = ('PlayerAttributesBlock', 'Happiness', 'FItness', 'PlayerForm', 'PlayerTrainingOverview', 'PlayerSeasonStats', 'CareerStats')
+    if not perf_cfg or not career_cfg or sorted(by) != sorted(need) or 'PlayerPerformanceData' in by \
+            or by['PlayerAttributesBlock']['m_location'] != {'x': 0, 'y': 0, 'width': 20, 'height': 6}:
+        print('SKIP: profile overview is not the layout this was written for'); return
+    def place(g, x, y, w, h):
+        g['m_location'] = {'x': x, 'y': y, 'width': w, 'height': h}
+        g['m_minSize']['x'] = min(g['m_minSize']['x'], w); g['m_minSize']['y'] = min(g['m_minSize']['y'], h)
+        if g['m_maxSize']['x']: g['m_maxSize']['x'] = max(g['m_maxSize']['x'], w)
+        if g['m_maxSize']['y']: g['m_maxSize']['y'] = max(g['m_maxSize']['y'], h)
+    perf = copy.deepcopy(by['PlayerSeasonStats'])
+    perf.update({'m_elementID': 'PlayerPerformanceData', 'm_configDescriptions': [{'m_FileID': 0, 'm_PathID': perf_d.path_id}],
+                 'm_configDescriptionKeys': [], 'm_gridElementConfigs': [perf_cfg], 'm_minSize': {'x': 8, 'y': 4}, 'm_maxSize': {'x': 100, 'y': 4}})
+    place(perf, 0, 6, 8, 4)
+    place(by['PlayerSeasonStats'], 8, 6, 8, 2)
+    by['CareerStats']['m_gridElementConfigs'] = [career_cfg]; place(by['CareerStats'], 16, 6, 4, 4)
+    for i, e in enumerate(('Happiness', 'FItness', 'PlayerForm', 'PlayerTrainingOverview')): place(by[e], 8 + 2 * i, 8, 2, 2)
+    gcs.append(perf)
+    tt['m_placementBindings'].append({'m_elementID': 'PlayerPerformanceData', 'm_optionalConditions': [], 'm_optionalConfigConditions': []})
+    comp.save_typetree(tt)
+    ts = tset.read_typetree()
+    if not any(d['m_PathID'] == perf_d.path_id for d in ts['m_gridElementDescriptions']):
+        ts['m_gridElementDescriptions'].append({'m_FileID': 0, 'm_PathID': perf_d.path_id}); tset.save_typetree(ts)
+    print('player profile: Performance Data chart added to the overview')
 
 # ---------------------------------------------------------------- tile layouts
 def tile_layouts():
@@ -352,6 +416,7 @@ def tile_layouts():
     tt['m_gridComponents'] = [g for g in tt['m_gridComponents'] if g['m_elementID'] != 'PlayerHappiness']
     tt['m_placementBindings'] = [p for p in tt['m_placementBindings'] if p['m_elementID'] != 'PlayerHappiness']
     o.save_typetree(tt); print('player hover card: Coach Report and Positional Ability half each, Happiness removed')
+    profile_performance_chart(objs)
     # Standard and large layouts (large is the one used at 21:9): where a screen or card has one block that already stretches to the full width and a row of
     # fixed-size tiles beside or below it, those tiles may now grow sideways too, so the row fills the screen instead of
     # stopping short (Club overview, Recruitment, player overview, Staff, Youth Setup, Medical Centre and others).

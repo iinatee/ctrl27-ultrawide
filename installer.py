@@ -14,7 +14,7 @@ Options (mainly for testing):  --skin-dir <ctrl-27 folder>  --game-dir <FM27 ins
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 NAME = 'ctrl27-ultrawide'
 IMPORT_LINE = '@import url("styles/widescreen.uss"); /* ctrl27-ultrawide */'
 LAYOUT_SUBDIR = os.path.join('fm_Data', 'StreamingAssets', 'aa', 'StandaloneWindows64')
