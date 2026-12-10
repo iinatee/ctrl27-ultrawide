@@ -298,6 +298,53 @@ def ui_trees():
         print('profile footedness numbers added', n)
     else: print('SKIP: footedness: profile block or staff badge not found')
     if prof: prof.save()
+    # 8. Player hover card (CTRL 27's PlayerReportPreviewTooltipContent): Positional Ability lists In Possession roles (FM set this
+    #    list's InPossession variable to false, so it showed Out of Possession roles), and the attribute table highlights the key and
+    #    preferable attributes for the player's best In Possession role. FM highlights attributes for the role held in the `rolemask`
+    #    variable, which the card declares but leaves empty; on the profile the role table fills it by selecting its first (best) row.
+    #    The card gets the same role table, copied from the profile's role selector, invisible (widescreen.uss), inside the attribute
+    #    table's scope, reading the player's best position and In Possession roles, and selecting its first row into `rolemask`.
+    tip_name = 'PlayerReportPreviewTooltipContent'
+    if tip_name in objs and objs[tip_name].read_typetree()['references']['RefIds']:
+        t = Tree(objs[tip_name])
+        vc = [rid for rid, r in t.refs.items() if r.get('data', {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
+              and [p['value'] for p in r['data'].get('m_Properties', [])] == ['{InPossession}{Bool|0|}']]
+        scope = [rid for rid, r in t.refs.items() if 'ctrl-player-tooltip__table-scope' in (r.get('data', {}).get('m_Classes') or [])]
+        remap = [rid for rid, r in t.refs.items() if r.get('data', {}).get('m_FullTypeName') == 'SI.Bindable.BindingRemapper' and t.sd(r)
+                 and any(m.get('from') == 'positionmask' for m in t.sd(r)['data'].get('Mappings') or [])]
+        genv = UnityPy.load(os.path.join(SRC, 'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle'))
+        rs = objects_by_name(genv).get('role_selector-large')
+        st = Tree(rs) if rs else None
+        table = [rid for rid, r in st.refs.items() if st.sd(r) and st.sd(r)['data'].get('name') == 'RoleTable'] if st else []
+        if len(vc) == 1 and len(scope) == 1 and remap and len(table) == 1 and \
+                st.sd(st.refs[table[0]])['data']['Binding']['m_direct']['Path']['m_path'] == 'Person.PositionalAbilitiesRoleTable':
+            # (a) In Possession roles in the Positional Ability list
+            v = t.refs[vc[0]]['data']; v['m_Properties'][0]['value'] = '{InPossession}{Bool|1|}'
+            vsd = [r for r in t.R if r.get('data', {}).get('uxmlAssetId') == v['m_Id'] and 'ValueVariables' in r.get('data', {})]
+            for x in vsd[0]['data']['ValueVariables']:
+                if x['m_name'] == 'InPossession': x['m_scopeValue']['m_serializedData'] = 'Bool|1|'
+            # (b) the best In Possession role into the attribute table's rolemask: a remapper supplying the best position and
+            #     In Possession, holding a copy of the profile's role table that selects its first row into rolemask
+            src_el = t.refs[remap[0]]; el = copy.deepcopy(src_el); sd = copy.deepcopy(t.sd(src_el))   # the element alone, no children
+            w, srid, uid = t.rid(), t.rid(), t.uid(1710008001)
+            el['rid'] = w; el['data'].update({'m_Id': uid, 'm_Parent': {'rid': scope[0]}, 'm_Children': [], 'm_SerializedData': {'rid': srid},
+                                              'm_RuleIndex': -1, 'm_Classes': ['ctrl-player-tooltip__best-role']})
+            sd['rid'] = srid; sd['data']['uxmlAssetId'] = uid
+            t.R.extend([el, sd]); t.refs[w] = el; t.refs[srid] = sd
+            wsd = t.sd(t.refs[w])['data']
+            wsd['name'] = 'CtrlTooltipBestRole'
+            # keeps the positional section's own mappings (best position, the manager's team) and adds In Possession
+            wsd['Mappings'] = [m for m in wsd['Mappings'] if m.get('from') != 'InPossession'] + \
+                [{'m_serialisedType': 0, 'from': 'InPossession', 'to': {'m_path': 'const.True'}, 'type': {'id': 0}}]
+            tb = t.clone(st, table[0], w, 1710008011, classes=['ctrl-player-tooltip__best-role-table'])
+            tsd = t.sd(t.refs[tb])['data']
+            tsd.update({'name': 'CtrlTooltipBestRoleTable', 'SelectionMode': 1, 'DefaultSelectFirstElement': 1})
+            tsd['SelectedItemsBinding']['m_path'] = 'rolemask'
+            t.refs[w]['data']['m_Children'].append({'rid': tb})
+            t.refs[scope[0]]['data']['m_Children'].append({'rid': w})
+            t.save(); print('player hover card: In Possession roles, best-role attributes highlighted')
+        else: print('SKIP: player hover card is not the layout this was written for')
+    else: print('SKIP: no', tip_name)
     # 7. (Removed) Squad Planner column resizing: FM does not keep custom views for this table, so a resized layout became a
     #    temporary "Copy of" view that was lost on leaving the screen. The column widths in table_views() give the names room instead.
     save(env, name)

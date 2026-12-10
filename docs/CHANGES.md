@@ -58,6 +58,7 @@
 |---|---|
 | `IndividualTrainingPlayerHeaderContent` | Praise Training and Criticise Training buttons (FM actions 1800548932 and 544892514) added beside the positions block in Training → Individual |
 | `SecondaryNavigationBar` | The bookmarks bar lists every bookmark rather than FM's limited number |
+| `PlayerReportPreviewTooltipContent` (CTRL 27's player hover card) | Positional Ability lists the player's In Possession roles (it listed Out of Possession roles), and the attribute table highlights the key and preferable attributes for the player's best In Possession role, using a hidden copy of the profile's role table that picks that role |
 | `PlayerAttributesLargeBlock` | Player → Overview: each foot's number added after its footedness bar, coloured like an attribute. A player with no traits gets the Traits panel with its title and "No player traits" (FM's own text) instead of an empty space. The skin left that state blank |
 
 ### `ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle` (shared layouts)
