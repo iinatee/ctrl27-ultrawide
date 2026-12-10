@@ -654,3 +654,24 @@ Tooltip .attributes-key-ip {
 .ctrl-player-tooltip .ctrl-form-tile .ctrl-form-tile__goals {
   top: 19px;
 }
+
+/* Tooltips: FM slides a tooltip to its place with a 0.25s bounce (tooltip-default), so a card whose position is corrected
+   after it first appears visibly jumps. It goes straight to its place instead. */
+.tooltip-default {
+  transition-duration: 0s;
+}
+
+/* Portal > Training: CTRL sizes the seven days for a narrower tile (110px each), which left the week about two-thirds of
+   the way across the tile on this screen. 164px days fill it (7 x 164 = 1148px of the tile's ~1185px); the sessions keep
+   CTRL's 16px less than their day. */
+.ctrl-portal-ui-large .ctrl-portal-training-day-names > SIText,
+.ctrl-portal-ui-large .ctrl-portal-training-days .calendar-tile8x4 {
+  width: 164px;
+}
+
+.ctrl-portal-ui-large .ctrl-portal-training-days .calendar-day-body .calendar-event8x4,
+.ctrl-portal-ui-large .ctrl-portal-training-days .calendar-day-body .calendar-training-session-gradient-element,
+.ctrl-portal-ui-large .ctrl-portal-training-days .calendar-day-body .calendar-training-fixture-element {
+  width: 148px;
+  min-width: 148px;
+}

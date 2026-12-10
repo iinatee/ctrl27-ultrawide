@@ -107,10 +107,12 @@ def table_views():
         o, tt = views[v]; tt['m_tableView']['m_tableConfig'] = cols; o.save_typetree(tt); print('view', v, [c['m_columnID'] for c in cols])
     SP = 'RecruitmentSquadPlannerTable'
     setview(SP, [col('drag-column-icon-position', frm=SP), col('inf-squad-planner', frm=SP), col('name-playingtime', frm=SP),
-        col('age', 60, 60, -1), col('scouted-best-position-and-short-role-and-widget', 200, 160, frm=SP),
+        col('age', 60, 60, -1), col('scouted-best-position-and-short-role-and-widget', 180, 160, frm=SP),
         col('ip-star-range-for-squad-planner-season', frm=SP), col('potential-ability-stars', 100, 100, -1),
-        col('contract-expiry-date', 110, 110, -1), col('wage', 110, 90, -1), col('transfer-value', 170, 160, frm=SP),
-        col('tactical-effectiveness-gauge-for-position-and-tactic', 110, 90, frm=SP), col('remove-column', frm=SP)])
+        col('contract-expiry-date', 100, 100, -1), col('wage', 95, 90, -1), col('transfer-value', 170, 160, frm=SP),
+        col('tactical-effectiveness-gauge-for-position-and-tactic', 85, 80, frm=SP), col('remove-column', frm=SP)])
+    # (Position, Expires, Wage and Effectiveness are as narrow as their contents allow, so the player's name has room in the
+    #  half-width Position view: about 70px more than before.)
     ST = 'SearchResultsTableScoutTransfer'
     setview(ST, [col('inf-recruitment', frm=ST), col('portrait-name', frm=ST), col('age', frm=ST),
         col('scouted-best-position', 90, 80, -1), col('club-player-search', frm='SearchResultsTableContract'),
@@ -296,17 +298,8 @@ def ui_trees():
         print('profile footedness numbers added', n)
     else: print('SKIP: footedness: profile block or staff badge not found')
     if prof: prof.save()
-    # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen
-    if 'RecruitmentSquadPlannerTableBlock' in objs:
-        t = Tree(objs['RecruitmentSquadPlannerTableBlock']); n = 0
-        for nm in ('club-table', 'nation-table'):
-            for rid in t.named(nm):
-                d = t.sd(t.refs[rid])['data']
-                for k in ('AllowColumnResizing', 'AllowColumnReordering'): d[k] = 1; d[k + '_UxmlAttributeFlags'] = 1
-                n += 1
-        if n == 2: t.save(); print('squad planner: columns resizable and movable')
-        else: print('SKIP: squad planner tables not found')
-    else: print('SKIP: no RecruitmentSquadPlannerTableBlock')
+    # 7. (Removed) Squad Planner column resizing: FM does not keep custom views for this table, so a resized layout became a
+    #    temporary "Copy of" view that was lost on leaving the screen. The column widths in table_views() give the names room instead.
     save(env, name)
 
 def global_trees():
