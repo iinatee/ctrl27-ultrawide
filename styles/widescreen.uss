@@ -262,15 +262,6 @@ Tooltip .attributes-key-ip {
   width: 640px;
 }
 
-/* Smoother buttons: hover and press colours fade over a tenth of a second instead of switching instantly.
-   Only colours animate and only when they change, so it costs nothing while the screen is idle. Table rows are left alone:
-   they are recycled while scrolling and would shimmer. */
-.sibutton {
-  transition-property: background-color, border-color;
-  transition-duration: 0.1s, 0.1s;
-  transition-timing-function: ease-out, ease-out;
-}
-
 /* Team meetings, private chats and press conferences: player and journalist tiles are a little wider so the mood label
    ("Expressionless", "Slightly Positive", "Very Negative") reads in full instead of being cut off. The game fixes the
    tile and label widths, so a minimum width is used to widen them. */
@@ -676,17 +667,6 @@ Tooltip .attributes-key-ip {
   min-width: 148px;
 }
 
-/* Hover card: the player's role table (added by the layout patch) only picks the best In Possession role for the attribute
-   highlights; it is never seen and takes no space. */
-.ctrl-player-tooltip .ctrl-player-tooltip__best-role {
-  height: 80px;
-  left: 0;
-  opacity: 0;
-  overflow: hidden;
-  position: absolute;
-  top: 0;
-  width: 320px;
-}
 
 /* Hover card Form: a match with no fixture details shows its rating as the whole card. It sits in the same place as the other
    cards, below the date line (CTRL pins it to the top of the original 96px card). */
@@ -941,4 +921,19 @@ Tooltip .attributes-key-ip {
 .ctrl-staff-timeline .year-header > SIText,
 .ctrl-staff-timeline .year-header > SIText .sibutton {
   -unity-text-generator: standard;
+}
+
+/* Performance Data charts (player profile tile, Performance tab): stats are labelled with their full names (layout patch). A
+   label may run to two lines rather than be cut short. */
+.ctrl-spider-label-long {
+  max-width: 200px;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* Player profile, Performance Data tile: the written summary takes at most two fifths of the tile, so the chart and its full
+   stat names get the rest. */
+.ctrl-perf-summary {
+  max-width: 40%;
 }

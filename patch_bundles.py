@@ -301,9 +301,11 @@ def ui_trees():
     # 8. Player hover card (CTRL 27's PlayerReportPreviewTooltipContent): Positional Ability lists In Possession roles (FM set this
     #    list's InPossession variable to false, so it showed Out of Possession roles), and the attribute table highlights the key and
     #    preferable attributes for the player's best In Possession role. FM highlights attributes for the role held in the `rolemask`
-    #    variable, which the card declares but leaves empty; on the profile the role table fills it by selecting its first (best) row.
-    #    The card gets the same role table, copied from the profile's role selector, invisible (widescreen.uss), inside the attribute
-    #    table's scope, reading the player's best position and In Possession roles, and selecting its first row into `rolemask`.
+    #    variable, which the card declares but leaves empty. A remapper around the attribute table points `rolemask` straight at the
+    #    player's best role as your staff know it (Person.ScoutedBestRole: the value FM's player tables pass to their Best Role column
+    #    as `role`, the same kind of value FM's role tiles pass on as `rolemask`).
+    #    An earlier version copied the profile's role table into the card and let it select its first row; that selection carried
+    #    over from one card to the next in the Squad Planner, so some players showed another player's highlights.
     tip_name = 'PlayerReportPreviewTooltipContent'
     if tip_name in objs and objs[tip_name].read_typetree()['references']['RefIds']:
         t = Tree(objs[tip_name])
@@ -312,65 +314,32 @@ def ui_trees():
         scope = [rid for rid, r in t.refs.items() if 'ctrl-player-tooltip__table-scope' in ((r.get('data') or {}).get('m_Classes') or [])]
         remap = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingRemapper' and t.sd(r)
                  and any(m.get('from') == 'positionmask' for m in t.sd(r)['data'].get('Mappings') or [])]
-        genv = UnityPy.load(os.path.join(SRC, 'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle'))
-        rs = objects_by_name(genv).get('role_selector-large')
-        st = Tree(rs) if rs else None
-        table = [rid for rid, r in st.refs.items() if st.sd(r) and st.sd(r)['data'].get('name') == 'RoleTable'] if st else []
-        if len(vc) == 1 and len(scope) == 1 and remap and len(table) == 1 and \
-                st.sd(st.refs[table[0]])['data']['Binding']['m_direct']['Path']['m_path'] == 'Person.PositionalAbilitiesRoleTable':
+        att = [k['rid'] for k in t.refs[scope[0]]['data']['m_Children']
+               if 'ctrl-player-tooltip__table' in (t.refs[k['rid']]['data'].get('m_Classes') or [])] if len(scope) == 1 else []
+        if len(vc) == 1 and remap and len(att) == 1:
             # (a) In Possession roles in the Positional Ability list
             v = t.refs[vc[0]]['data']; v['m_Properties'][0]['value'] = '{InPossession}{Bool|1|}'
             vsd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == v['m_Id'] and 'ValueVariables' in (r.get('data') or {})]
             for x in vsd[0]['data']['ValueVariables']:
                 if x['m_name'] == 'InPossession': x['m_scopeValue']['m_serializedData'] = 'Bool|1|'
-            # (b) the best In Possession role into the attribute table's rolemask: a remapper supplying the best position and
-            #     In Possession, holding a copy of the profile's role table that selects its first row into rolemask
-            src_el = t.refs[remap[0]]; el = copy.deepcopy(src_el); sd = copy.deepcopy(t.sd(src_el))   # the element alone, no children
-            w, srid, uid = t.rid(), t.rid(), t.uid(1710008001)
-            el['rid'] = w; el['data'].update({'m_Id': uid, 'm_Parent': {'rid': scope[0]}, 'm_Children': [], 'm_SerializedData': {'rid': srid},
-                                              'm_RuleIndex': -1, 'm_Classes': ['ctrl-player-tooltip__best-role']})
-            sd['rid'] = srid; sd['data']['uxmlAssetId'] = uid
-            t.R.extend([el, sd]); t.refs[w] = el; t.refs[srid] = sd
-            wsd = t.sd(t.refs[w])['data']
-            wsd['name'] = 'CtrlTooltipBestRole'
-            # the profile role selector's own context for its role table (player, report, team), with the position it would select
-            # (positionmask, and selectedPositionMask which the selector maps onto it) pointing straight at the player's best position
-            rs_map = [c for c in st.sd(st.refs[[rid for rid, r in st.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.UI.ComponentElement'][0]])['data']['m_components']
-                      if 'Mappings' in (st.refs[c['rid']].get('data') or {})]
-            maps = [copy.deepcopy(m) for m in st.refs[rs_map[0]['rid']]['data']['Mappings'] if m['from'] != 'selectedPositionMask']
-            pos = {'m_serialisedType': 0, 'to': {'m_path': 'Player.BestPositionMask'}, 'type': {'id': 0}}
-            wsd['Mappings'] = maps + [dict(copy.deepcopy(pos), **{'from': 'positionmask'}), dict(copy.deepcopy(pos), **{'from': 'selectedPositionMask'})]
-            # In Possession as a variable of the attribute table's scope, as the profile's selector and the card's own role list have it
-            tv = [r for r in t.R if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
-                  and r['data']['m_Parent']['rid'] == scope[0]]
-            tvd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == tv[0]['data']['m_Id'] and 'ValueVariables' in r['data']]
-            tv[0]['data']['m_Properties'][0]['value'] += ',{InPossession}{Bool|1|},{ctrlbestrole}{Null}'
-            tvd[0]['data']['ValueVariables'] += [{'m_name': 'InPossession', 'm_scopeValue': {'m_serializedData': 'Bool|1|'}},
-                                                 {'m_name': 'ctrlbestrole', 'm_scopeValue': {'m_serializedData': 'Null'}}]
-            tb = t.clone(st, table[0], w, 1710008011, classes=['ctrl-player-tooltip__best-role-table'])
-            tsd = t.sd(t.refs[tb])['data']
-            tsd.update({'name': 'CtrlTooltipBestRoleTable', 'SelectionMode': 1, 'DefaultSelectFirstElement': 1})
-            # The role goes into a variable of its own, not `rolemask`: in the Squad Planner the hovered row's scope already has a
-            # `rolemask` (the slot's role), and when that role was the player's best the table took it as already selected and
-            # set nothing, so the card showed no highlights there. The attribute table reads it as `rolemask` through a remapper.
-            tsd['SelectedItemsBinding']['m_path'] = 'ctrlbestrole'
-            t.refs[w]['data']['m_Children'].append({'rid': tb})
-            t.refs[scope[0]]['data']['m_Children'].append({'rid': w})
-            att = [k['rid'] for k in t.refs[scope[0]]['data']['m_Children'] if 'ctrl-player-tooltip__table' in (t.refs[k['rid']]['data'].get('m_Classes') or [])]
+            # (b) the attribute table inside a remapper (a copy of the card's positional remapper element, without its children)
+            #     that sets rolemask to the player's best role
+            src_el = t.refs[remap[0]]
             el2 = copy.deepcopy(src_el); sd2 = copy.deepcopy(t.sd(src_el)); r2, s2, u2 = t.rid(), t.rid(), t.uid(1710008021)
             el2['rid'] = r2; el2['data'].update({'m_Id': u2, 'm_Parent': {'rid': scope[0]}, 'm_Children': [{'rid': att[0]}], 'm_SerializedData': {'rid': s2},
                                                 'm_RuleIndex': -1, 'm_Classes': ['flex-grow-class', 'ctrl-player-tooltip__table-remap']})
             sd2['rid'] = s2; sd2['data'].update({'uxmlAssetId': u2, 'name': 'CtrlTooltipTableRole',
-                'Mappings': [{'m_serialisedType': 0, 'from': 'rolemask', 'to': {'m_path': 'ctrlbestrole'}, 'type': {'id': 0}}]})
+                'Mappings': [{'m_serialisedType': 0, 'from': 'rolemask', 'to': {'m_path': 'Person.ScoutedBestRole'}, 'type': {'id': 0}}]})
             t.R.extend([el2, sd2]); t.refs[r2] = el2; t.refs[s2] = sd2
             kids = t.refs[scope[0]]['data']['m_Children']; kids[[k['rid'] for k in kids].index(att[0])] = {'rid': r2}
             t.refs[att[0]]['data']['m_Parent'] = {'rid': r2}
             t.save(); print('player hover card: In Possession roles, best-role attributes highlighted')
         else: print('SKIP: player hover card is not the layout this was written for')
     else: print('SKIP: no', tip_name)
-    # 9. Player hover card: a Weak Foot row under Preferred Foot. It is a copy of the card's own Preferred Foot row, whose setter picks the
-    #    preferred foot's strength (left foot's if the player prefers his left, otherwise the right foot's) for the bars; the copy
-    #    has left and right swapped in every case, so it always shows the other foot, and its text is that foot's strength word.
+    # 9. Player hover card: Left Foot and Right Foot rows, always in that order, in place of Preferred Foot. The card's Preferred Foot
+    #    row has a setter per preferred foot (the left foot's strength if the player prefers his left, otherwise the right foot's) for
+    #    the bars, and the foot's name as text. The row becomes Left Foot (both setters read the left foot) and a copy of it Right Foot;
+    #    each row's text is that foot's strength word.
     if tip_name in objs:
         t = Tree(objs[tip_name])
         def path_arg(b, old, new):
@@ -416,50 +385,54 @@ def ui_trees():
         if len(info) == 1 and len(morale) == 1 and foot and 'ctrl-player-tooltip__field' in t.refs[foot]['data']['m_Classes']:
             group = t.refs[foot]['data']['m_Parent']['rid']
             new = deep(foot, group)
-            # Height, Reputation, Personality, Preferred Foot, Weak Foot, Morale: the stripe moves from Morale to Weak Foot so
-            # every other row keeps its fill
-            t.refs[new]['data']['m_Classes'] = t.refs[new]['data']['m_Classes'] + ['ctrl-player-tooltip__weak-foot', 'ctrl-player-tooltip__stripe']
+            # Height, Reputation, Personality, Left Foot, Right Foot, Morale: the stripe moves from Morale to Right Foot so every
+            # other row keeps its fill
+            t.refs[new]['data']['m_Classes'] = t.refs[new]['data']['m_Classes'] + ['ctrl-player-tooltip__stripe']
             t.refs[morale[0]]['data']['m_Classes'] = [c for c in t.refs[morale[0]]['data']['m_Classes'] if c != 'ctrl-player-tooltip__stripe']
             kids = t.refs[group]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(foot) + 1, {'rid': new})
             def walk(rid):
                 yield rid
                 for k in t.refs[rid]['data'].get('m_Children', []): yield from walk(k['rid'])
-            sub = list(walk(new)); done = set()
-            for rid in sub:
-                d = t.refs[rid]['data']; sd = t.sd(t.refs[rid])
-                if d['m_FullTypeName'] == 'SI.Bindable.SIText' and 'body-sm-strong' in d['m_Classes'] and 'label' not in done:
-                    tb = sd['data']['TextBinding']; tb['m_kind'] = 0
-                    tb['m_visualFunction'] = {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}
-                    sd['data'].update({'text': 'Weak Foot', 'text_UxmlAttributeFlags': 1, 'DebugDisplay': 'Weak Foot'}); done.add('label')
-                if sd and 'm_components' in sd['data']:
-                    for c in sd['data']['m_components']:
-                        cd = t.refs[c['rid']]['data']
-                        if 'Mappings' in cd:                          # remapper: keep only player -> Person
-                            cd['Mappings'] = [m for m in cd['Mappings'] if m['from'] == 'player']; done.add('remap')
-                        if cd.get('ReferenceVariables') and cd.get('BindFunction'):
-                            fns = []
-                            for f in cd['BindFunction']:
-                                b = bytes(f['m_inputs']['m_variable']['m_argumentBytes'])
-                                if b'player.Footedness.LeftFootedness' in b: b = path_arg(b, 'player.Footedness.LeftFootedness', 'player.Footedness.RightFootedness')
-                                elif b'player.Footedness.RightFootedness' in b: b = path_arg(b, 'player.Footedness.RightFootedness', 'player.Footedness.LeftFootedness')
-                                else: raise ValueError('unexpected foot setter')
-                                f['m_inputs']['m_variable']['m_argumentBytes'] = list(b); fns.append(f)
-                                g = copy.deepcopy(f); gb = path_arg(b, 'footednessValue', 'footednessString')
-                                src = 'player.Footedness.RightFootedness' if b'RightFootedness' in gb else 'player.Footedness.LeftFootedness'
-                                gb = path_arg(gb, src, src + 'String'); g['m_inputs']['m_variable']['m_argumentBytes'] = list(gb); fns.append(g)
-                            cd['BindFunction'] = fns
-                            cd['ReferenceVariables'] = cd['ReferenceVariables'] + [dict(cd['ReferenceVariables'][0], m_name='footednessString')]
-                            done.add('setter')
-                # the components' own (editor) property strings, kept in step with their data
-                if d['m_FullTypeName'] == 'SI.Bindable.BindingRemapperComponent':
-                    d['m_Properties'] = [{'name': 'mappings', 'value': 'player:Person:person'}]
-                if d['m_FullTypeName'] == 'SI.Bindable.BindingSetterComponent':
-                    v = d['m_Properties'][1]['value']; v = v.replace('player.Footedness.LeftFootedness', '\0').replace('player.Footedness.RightFootedness', 'player.Footedness.LeftFootedness').replace('\0', 'player.Footedness.RightFootedness')
-                    d['m_Properties'] = [{'name': d['m_Properties'][0]['name'], 'value': 'footednessValue:invalid:False,footednessString:invalid:False'},
-                                         {'name': d['m_Properties'][1]['name'], 'value': v}]
-            if done == {'label', 'remap', 'setter'}:
-                t.save(); print('player hover card: weak foot row added')
-            else: print('SKIP: weak foot row parts not found', done)
+            def one_foot(row, side):
+                """make a copy of the Preferred Foot row show one foot (Left or Right) whichever foot the player prefers"""
+                path = f'player.Footedness.{side}Footedness'; done = set()
+                for rid in walk(row):
+                    d = t.refs[rid]['data']; sd = t.sd(t.refs[rid])
+                    if d['m_FullTypeName'] == 'SI.Bindable.SIText' and 'body-sm-strong' in d['m_Classes'] and 'label' not in done:
+                        tb = sd['data']['TextBinding']; tb['m_kind'] = 0
+                        tb['m_visualFunction'] = {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}
+                        sd['data'].update({'text': f'{side} Foot', 'text_UxmlAttributeFlags': 1, 'DebugDisplay': f'{side} Foot'}); done.add('label')
+                    if sd and 'm_components' in sd['data']:
+                        for c in sd['data']['m_components']:
+                            cd = t.refs[c['rid']]['data']
+                            if 'Mappings' in cd:                          # remapper: keep only player -> Person
+                                cd['Mappings'] = [m for m in cd['Mappings'] if m['from'] == 'player']; done.add('remap')
+                            if cd.get('ReferenceVariables') and cd.get('BindFunction'):
+                                fns = []
+                                for f in cd['BindFunction']:          # one setter per preferred foot; both now read this foot
+                                    b = bytes(f['m_inputs']['m_variable']['m_argumentBytes'])
+                                    if b'player.Footedness.LeftFootedness' in b: b = path_arg(b, 'player.Footedness.LeftFootedness', path)
+                                    elif b'player.Footedness.RightFootedness' in b: b = path_arg(b, 'player.Footedness.RightFootedness', path)
+                                    else: raise ValueError('unexpected foot setter')
+                                    f['m_inputs']['m_variable']['m_argumentBytes'] = list(b); fns.append(f)
+                                    g = copy.deepcopy(f); gb = path_arg(path_arg(b, 'footednessValue', 'footednessString'), path, path + 'String')
+                                    g['m_inputs']['m_variable']['m_argumentBytes'] = list(gb); fns.append(g)
+                                cd['BindFunction'] = fns
+                                cd['ReferenceVariables'] = cd['ReferenceVariables'] + [dict(cd['ReferenceVariables'][0], m_name='footednessString')]
+                                done.add('setter')
+                    # the components' own (editor) property strings, kept in step with their data
+                    if d['m_FullTypeName'] == 'SI.Bindable.BindingRemapperComponent':
+                        d['m_Properties'] = [{'name': 'mappings', 'value': 'player:Person:person'}]
+                    if d['m_FullTypeName'] == 'SI.Bindable.BindingSetterComponent':
+                        v = d['m_Properties'][1]['value'].replace('player.Footedness.LeftFootedness', path).replace('player.Footedness.RightFootedness', path)
+                        d['m_Properties'] = [{'name': d['m_Properties'][0]['name'], 'value': 'footednessValue:invalid:False,footednessString:invalid:False'},
+                                             {'name': d['m_Properties'][1]['name'], 'value': v}]
+                return done == {'label', 'remap', 'setter'}
+            if one_foot(foot, 'Left') and one_foot(new, 'Right'):
+                t.refs[foot]['data']['m_Classes'] = t.refs[foot]['data']['m_Classes'] + ['ctrl-player-tooltip__left-foot']
+                t.refs[new]['data']['m_Classes'] = t.refs[new]['data']['m_Classes'] + ['ctrl-player-tooltip__right-foot']
+                t.save(); print('player hover card: Left Foot and Right Foot rows')
+            else: print('SKIP: foot row parts not found')
         else: print('SKIP: player hover card preferred foot not found')
     # 10. Player hover card: CTRL 27's two remappers that supply the card's team context also map `competition` to `comp`. The card
     #     has no `comp` and nothing on it reads `competition`, so each time the card opened FM logged a Critical "Failed to remap
@@ -474,8 +447,46 @@ def ui_trees():
                 d['Mappings'] = [m for m in ms if not (m.get('from') == 'competition' and m.get('to', {}).get('m_path') == 'comp')]; n += 1
         if n: t.save(); print('player hover card: unused competition mapping removed', n)
         else: print('SKIP: hover card competition mapping not found')
-    # 7. (Removed) Squad Planner column resizing: FM does not keep custom views for this table, so a resized layout became a
-    #    temporary "Copy of" view that was lost on leaving the screen. The column widths in table_views() give the names room instead.
+    # 11. Performance Data charts (the player profile's tile and the Performance tab): each stat is labelled with its full name
+    #     (StatNameLabelLong, the name FM puts in the label's tooltip) instead of the abbreviation cut short to "Pr Pa...", and the
+    #     label wraps instead of truncating (widescreen.uss). On the profile tile the chart takes three fifths of the width, so
+    #     the full names have room. The label template is FM's SpiderChartColourGradedLabel_14px_Short, used only by these charts.
+    if 'SpiderChartColourGradedLabel_14px_Short' in objs and 'PlayerPerformanceDataTile_8x4' in objs:
+        t = Tree(objs['SpiderChartColourGradedLabel_14px_Short']); n = 0
+        for rid, r in t.refs.items():
+            d = r.get('data') or {}; s = t.sd(r)
+            if s and s['data'].get('name') == 'Label' and s['data'].get('TextBinding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'binding.StatNameLabel':
+                s['data']['TextBinding']['m_direct']['Path']['m_path'] = 'binding.StatNameLabelLong'
+                d['m_Classes'] = [c for c in d['m_Classes'] if c != 'spider-chart-comparison-label--truncate'] + ['ctrl-spider-label-long']
+                d['m_RuleIndex'] = -1          # its inline style capped the label at 55px; widescreen.uss sizes it instead
+                n += 1
+        p = Tree(objs['PlayerPerformanceDataTile_8x4']); m = 0
+        for rid, r in p.refs.items():
+            s = p.sd(r)
+            if s and s['data'].get('name') == 'Graph' and 'ctrl-perf-graph' not in r['data']['m_Classes']:
+                r['data']['m_Classes'] = r['data']['m_Classes'] + ['ctrl-perf-graph']; m += 1
+        graph = [rid for rid, r in p.refs.items() if 'ctrl-perf-graph' in ((r.get('data') or {}).get('m_Classes') or [])]
+        if n == 1 and m == 1:
+            row = p.refs[graph[0]]['data']['m_Parent']['rid']
+            for k in p.refs[row]['data']['m_Children']:
+                kr = p.refs[k['rid']]; ks = p.sd(kr)
+                if ks and ks['data'].get('name') == 'Frame': kr['data']['m_Classes'] = kr['data']['m_Classes'] + ['ctrl-perf-summary']
+            t.save(); p.save(); print('performance data: full stat names, wider chart')
+        else: print('SKIP: performance data chart is not the layout this was written for', n, m)
+    else: print('SKIP: no performance data chart')
+    # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen, and spread to fill the
+    #    table's width (the Squad screen's ResizeColumnWidthsToFit). FM saves a changed layout as a "Copy of ..." view, which stays in
+    #    the view dropdown (Planning) for next time; the dropdown itself opens on Planning.
+    if 'RecruitmentSquadPlannerTableBlock' in objs:
+        t = Tree(objs['RecruitmentSquadPlannerTableBlock']); n = 0
+        for nm in ('club-table', 'nation-table'):
+            for rid in t.named(nm):
+                d = t.sd(t.refs[rid])['data']
+                for k in ('AllowColumnResizing', 'AllowColumnReordering', 'ResizeColumnWidthsToFit'): d[k] = 1; d[k + '_UxmlAttributeFlags'] = 1
+                n += 1
+        if n == 2: t.save(); print('squad planner: columns resizable, movable, fill the width')
+        else: print('SKIP: squad planner tables not found')
+    else: print('SKIP: no RecruitmentSquadPlannerTableBlock')
     save(env, name)
 
 def global_trees():
