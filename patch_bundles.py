@@ -688,7 +688,7 @@ def ui_trees():
         # - The first XI (the active tactic's picked players, Team.Tactic.FirstTeamPlayers, as FM's Match Squad tile lists them)
         #   in a table built like that tile's: how well each plays his In and Out of Possession roles (the assistant's star
         #   rating in the selected role), his role suitability and overall effectiveness in the tactic, then his form, last five
-        #   ratings, season average and appearances. Weak roles and poor form show as low stars, short gauges and red ratings;
+        #   ratings, season average, appearances, goals, xG, assists, xA and player of the match awards. Weak roles and poor form show as low stars, short gauges and red ratings;
         #   any column sorts by clicking its header. (This replaced a row of the full squad plan's position cards, which
         #   repeated FM's own Full Squad view.)
         # - The issues are the list on FM's Squad Planner portal tile (SquadPlannerTile_8x4): its heading (the count of issues),
@@ -700,6 +700,10 @@ def ui_trees():
         has = tile.named('SIVisible-HasPositionIssues') if tile else []; none_ = tile.named('SIVisible-NoPositionIssues') if tile else []
         src_tbl = [rid for rid, r in msq.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.StreamedTable'] if msq else []
         if n == 2 and len(sib) == 1 and len(tbl) == 1 and len(hdr) == 1 and len(has) == 1 and len(none_) == 1 and len(src_tbl) == 1:
+            # the legend and Create a Focus / Suggest row under the position table sits in one place, whatever the number of
+            # players: pinned to the bottom of the table's area (widescreen.uss), instead of following the last row
+            for nm, cls in (('ListHasItems', 'ctrl-planner-list'), ('Footer', 'ctrl-planner-footer')):
+                for rid in t.named(nm): t.refs[rid]['data']['m_Classes'] = t.refs[rid]['data']['m_Classes'] + [cls]
             row, _ = t.add_ve(sib[0], ['ctrl-planner-bottom'], 'CtrlPlannerBottom', 1710010001)
             kids = t.refs[sib[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(tbl[0]) + 1, {'rid': row})
             # the first XI: a title and the table
@@ -716,9 +720,11 @@ def ui_trees():
             xd['Binding']['m_kind'] = 1; xd['Binding']['m_direct']['Path']['m_path'] = 'Team.Tactic.FirstTeamPlayers'
             xd['InitFunction']['m_target']['m_guid'] = '07913d3a50d1722459665dca2bf524a3'
             xd['InitFunction']['m_inputs']['m_variable']['m_argumentBytes'] = list(string_list_arg([
-                'position-dropdown', 'portrait-name', 'assistant-opinion-current-ability-in-selected-ip-role',
+                'portrait-name', 'assistant-opinion-current-ability-in-selected-ip-role',
                 'assistant-opinion-current-ability-in-selected-oop-role', 'tactical-effectiveness-role-suitability',
-                'tactical-effectiveness-gauge', 'form', 'last-five-matches-rating', 'average-rating', 'stats-overall-appearances']))
+                'tactical-effectiveness-gauge', 'form', 'last-five-matches-rating', 'average-rating', 'stats-overall-appearances',
+                'goals', 'expected-goals', 'stats-overall-assists', 'expected-assists', 'stats-player-of-the-match']))
+            # (no Picked column: FM's picked-position dropdown needs the Tactics screen's context and stayed empty here)
             xd.update({'ResizeColumnWidthsToFit': 1, 'ResizeColumnWidthsToFit_UxmlAttributeFlags': 1, 'DisableSorting': 0, 'name': 'CtrlFirstXITable',
                        'pickingMode': 0, 'SetIgnorePickingMode': 0})     # the tile's copy ignored the mouse; here headers sort and names open profiles
             t.refs[plan]['data']['m_Children'].append({'rid': xi})

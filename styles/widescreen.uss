@@ -968,6 +968,20 @@ Tooltip .attributes-key-ip {
   padding-top: 8px;
 }
 
+/* The position table's legend and buttons (First choice in another position ... Create a Focus, Suggest) stay in one place,
+   whatever the number of players: pinned to the bottom of the table's area, which keeps their height free for them. Three
+   players show in full above them; more scroll. */
+.ctrl-planner-list {
+  padding-bottom: 36px;
+}
+
+.ctrl-planner-list > .ctrl-planner-footer {
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
 .ctrl-planner-plan {
   flex-grow: 1;
   margin-right: 24px;
