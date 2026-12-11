@@ -143,7 +143,8 @@
   margin-right: 0;
 }
 
-/* Bookmarks look exactly like the section tabs beside them: same text size, colour, spacing and hover. */
+/* Bookmarks look exactly like the section tabs beside them: same text size, colour, spacing and hover, on the same line
+   (the label had a few pixels of top padding, which sat the bookmarks lower than the tabs on every screen). */
 .bookmarks-button,
 .bookmarks-button:hover {
   padding-top: 0;
@@ -156,7 +157,7 @@
 
 .bookmarks-button .bookmark-label {
   margin-left: 0;
-  padding-top: var(--global-padding-extra-small);
+  padding-top: 0;
   font-size: var(--body-md-size);
   -unity-font-definition: var(--body-md-family);
   -unity-font-style: normal;
@@ -949,17 +950,17 @@ Tooltip .attributes-key-ip {
 }
 
 /* Squad Planner, Position view: under the table, a check on the current first XI (role fit, effectiveness and form, one row per
-   player) and the squad's position issues in a column beside it. The section is tall enough for all eleven rows; the
-   position table above keeps the rest (it rarely needs more than a few rows). */
+   player) and the squad's position issues in a column beside it. The section is just tall enough for all eleven rows (27px
+   each, layout patch), so the position table above still shows three players in full. */
 .ctrl-planner-bottom {
   align-self: stretch;
   border-top-color: rgba(255, 255, 255, 0.1);
   border-top-width: 1px;
   flex-direction: row;
   flex-shrink: 0;
-  height: 400px;
-  margin-top: 12px;
-  padding-top: 12px;
+  height: 368px;
+  margin-top: 8px;
+  padding-top: 8px;
 }
 
 .ctrl-planner-plan {
@@ -970,7 +971,7 @@ Tooltip .attributes-key-ip {
 
 .ctrl-planner-plan .ctrl-planner-plan__title,
 .ctrl-planner-issues .ctrl-planner-issues__title {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .ctrl-planner-plan .ctrl-planner-plan__table {
@@ -1040,4 +1041,23 @@ Tooltip .attributes-key-ip {
 
 .ctrl-sp-row {
   align-self: stretch;
+}
+
+/* Average rating pills and form bars: the darker the green, the better (the skin had 8-9 lighter and yellower than 7-8). */
+:root {
+  --data-average-rating-surface-7-8: #3f8a56;
+  --data-average-rating-surface-8-9: #23683b;
+  --data-average-rating-surface-9-10: #0f4d28;
+}
+
+.data_display-graphs-bar_chart-bar.form_bar_range_70_to_80 {
+  background-color: #6cc48a;
+}
+
+.data_display-graphs-bar_chart-bar.form_bar_range_80_to_90 {
+  background-color: #3ea866;
+}
+
+.data_display-graphs-bar_chart-bar.form_bar_range_90_to_100 {
+  background-color: #23874b;
 }
