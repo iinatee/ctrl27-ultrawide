@@ -948,16 +948,16 @@ Tooltip .attributes-key-ip {
   width: 320px;
 }
 
-/* Squad Planner, Position view: under the player table (layout patch), the full squad plan as a row of FM's position cards
-   (GK to strikers, scrolling sideways if they don't all fit), and the squad's position issues in a column beside it. The row
-   is as tall as a card; the table has the rest. */
+/* Squad Planner, Position view: under the table, a check on the current first XI (role fit, effectiveness and form, one row per
+   player) and the squad's position issues in a column beside it. The section is tall enough for all eleven rows; the
+   position table above keeps the rest (it rarely needs more than a few rows). */
 .ctrl-planner-bottom {
   align-self: stretch;
   border-top-color: rgba(255, 255, 255, 0.1);
   border-top-width: 1px;
   flex-direction: row;
   flex-shrink: 0;
-  height: 186px;
+  height: 400px;
   margin-top: 12px;
   padding-top: 12px;
 }
@@ -973,7 +973,7 @@ Tooltip .attributes-key-ip {
   margin-bottom: 8px;
 }
 
-.ctrl-planner-plan .ctrl-planner-plan__cards {
+.ctrl-planner-plan .ctrl-planner-plan__table {
   flex-grow: 1;
   min-height: 0;
 }
@@ -996,14 +996,7 @@ Tooltip .attributes-key-ip {
   width: 330px;
 }
 
-/* the same cards in the row under the Position view table: a little wider than FM's 200px so most full names fit (the row
-   steps every 252px and scrolls) */
-.ctrl-planner-plan__cards .playerindicator_container {
-  max-width: 244px;
-  width: 244px;
-}
-
-/* Squad Planner position cards (Full Squad View, and the row under the Position view table): a player's name takes the row's
+/* Squad Planner position cards (Full Squad View): a player's name takes the row's
    free width instead of a fixed 100px (layout patch), cut off at the edge only if it still doesn't fit. */
 .ctrl-sp-row-namebox {
   flex-grow: 1;

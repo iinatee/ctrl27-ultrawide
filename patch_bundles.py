@@ -11,7 +11,7 @@ Writes the patched versions to the output folder. Copy them into
   <FM27>\\fm_Data\\StreamingAssets\\aa\\StandaloneWindows64\\  (keep the originals as backups).
 Every edit finds its target by name, not by position, so it should survive small game updates;
 if something it looks for has gone, it says so (a SKIP line) and skips that edit."""
-import UnityPy, copy, os, sys
+import UnityPy, copy, os, struct, sys
 
 # UnityPy 1.25.4 reads these files but fails writing them back ("'NoneType' object has no attribute 'm_MetaFlag'")
 # on references it has no type for. Skip those when writing, as it already does when reading.
@@ -45,6 +45,19 @@ SRC = OUT = None   # set by patch()
 BUNDLES = ('ui-tableviews_assets_all.bundle', 'ui-tileslayouts_assets_all.bundle',
            'ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle',
            'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle')
+
+def string_list_arg(items):
+    """the bytes of a SI.VisualScripting.StringListVisualArg argument (a list of strings, e.g. a table's column ids), as FM's
+    TeamShapeSelectionTableBlock_6x8 passes its columns to init function 07913d3a: 01, the length of the rest, the type name,
+    the count, then 01 + each string (lengths and the count as 7-bit varints, .NET BinaryWriter style)"""
+    def v7(n):
+        out = bytearray()
+        while True:
+            c = n & 0x7f; n >>= 7; out.append(c | (0x80 if n else 0))
+            if not n: return bytes(out)
+    name = b'SI.VisualScripting.StringListVisualArg'
+    body = v7(len(name)) + name + v7(len(items)) + b''.join(b'\x01' + v7(len(i.encode())) + i.encode() for i in items)
+    return b'\x01' + struct.pack('<I', len(body)) + body
 
 def path_vf_arg(path):
     """a visual-function BindingPath argument"""
@@ -671,38 +684,44 @@ def ui_trees():
                         bc['m_target']['m_guid'] = '81a2eecdc832bd0499ca2c24a003cf46'
                         bc['m_inputs']['m_variable']['m_argumentBytes'] = list(b'\x01' + asset_arg(PLANNER_CLUB_VIEWS))
                         print('squad planner: view dropdown keeps the chosen view')
-        # Position view, under the table: the whole squad plan and the squad's position issues, side by side.
-        # - The squad plan is a row of FM's position cards (PlayerIndicatorBase, the cards of its Full Squad view): one per position
-        #   of the tactic, GK to strikers, each listing the players planned there for the season chosen at the top. FM's Full
-        #   Squad view lays these cards on a pitch, which needs the whole screen; in a row they fit the space under the table.
-        #   The list is bound to the plan's positions (Team.Manager.SquadPlanner.CurrentFullSquadPositionPlans, as FM's view is)
-        #   and hands each card its position as `position`, as FM's pitch does.
+        # Position view, under the table: a check on the current first XI, and the squad's position issues, side by side.
+        # - The first XI (the active tactic's picked players, Team.Tactic.FirstTeamPlayers, as FM's Match Squad tile lists them)
+        #   in a table built like that tile's: how well each plays his In and Out of Possession roles (the assistant's star
+        #   rating in the selected role), his role suitability and overall effectiveness in the tactic, then his form, last five
+        #   ratings, season average and appearances. Weak roles and poor form show as low stars, short gauges and red ratings;
+        #   any column sorts by clicking its header. (This replaced a row of the full squad plan's position cards, which
+        #   repeated FM's own Full Squad view.)
         # - The issues are the list on FM's Squad Planner portal tile (SquadPlannerTile_8x4): its heading (the count of issues),
         #   each issue with its position and FM's explanation, and the no-issues line; all issues in a scrolling column.
         tile = Tree(objs['SquadPlannerTile_8x4']) if 'SquadPlannerTile_8x4' in objs else None
+        msq = Tree(objs['MatchSquadTile_4x6']) if 'MatchSquadTile_4x6' in objs else None
         sib = t.named('Siblock'); tbl = t.named('Table')
         hdr = [rid for rid, r in tile.refs.items() if tile.sd(r) and (tile.sd(r)['data'].get('TextBinding') or {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'Team.Manager.SquadPlanner.OverviewIssuesHeader'] if tile else []
         has = tile.named('SIVisible-HasPositionIssues') if tile else []; none_ = tile.named('SIVisible-NoPositionIssues') if tile else []
-        src_list = [rid for rid, r in tile.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.StreamedObjectList'] if tile else []
-        if n == 2 and len(sib) == 1 and len(tbl) == 1 and len(hdr) == 1 and len(has) == 1 and len(none_) == 1 and len(src_list) == 1:
+        src_tbl = [rid for rid, r in msq.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.StreamedTable'] if msq else []
+        if n == 2 and len(sib) == 1 and len(tbl) == 1 and len(hdr) == 1 and len(has) == 1 and len(none_) == 1 and len(src_tbl) == 1:
             row, _ = t.add_ve(sib[0], ['ctrl-planner-bottom'], 'CtrlPlannerBottom', 1710010001)
             kids = t.refs[sib[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(tbl[0]) + 1, {'rid': row})
-            # the squad plan: a title and the row of position cards
+            # the first XI: a title and the table
             plan, _ = t.add_ve(row, ['ctrl-planner-plan'], 'CtrlPlannerPlan', 1710012001)
             t.refs[row]['data']['m_Children'].append({'rid': plan})
             title = t.clone(tile, hdr[0], plan, 1710012011, classes=['heading-sm', 'ctrl-planner-plan__title'])
             tsd = t.sd(t.refs[title])['data']; tsd['TextBinding']['m_kind'] = 0
             tsd['TextBinding']['m_direct']['Path']['m_path'] = ''
             tsd['TextBinding']['m_visualFunction'] = {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}
-            tsd.update({'text': 'Full Squad Plan', 'text_UxmlAttributeFlags': 1, 'DebugDisplay': 'Full Squad Plan'})
+            tsd.update({'text': 'First XI: Role Fit and Form', 'text_UxmlAttributeFlags': 1, 'DebugDisplay': 'First XI: Role Fit and Form'})
             t.refs[plan]['data']['m_Children'].append({'rid': title})
-            cards = t.clone(tile, src_list[0], plan, 1710012021, classes=['row-direction-normal', 'ctrl-planner-plan__cards'])
-            cd = t.sd(t.refs[cards])['data']
-            cd['Binding']['m_direct']['Path']['m_path'] = 'Team.Manager.SquadPlanner.CurrentFullSquadPositionPlans'
-            cd['RowTemplate']['m_AssetGUID'] = 'a57aa978934bc2a498445d6220aa19ca'          # PlayerIndicatorBase
-            cd.update({'RowParamName': 'position', 'Truncate': 0, 'NumPreviewElements': 0, 'Direction': 1, 'ScrollViewMode': 1,
-                       'FixedElementSize': 252.0, 'HorizontalScrollerVisibility': 0, 'pickingMode': 0, 'SetIgnorePickingMode': 0})   # it scrolls
-            t.refs[plan]['data']['m_Children'].append({'rid': cards})
+            xi = t.clone(msq, src_tbl[0], plan, 1710012021, classes=['ctrl-planner-plan__table'])
+            xd = t.sd(t.refs[xi])['data']
+            xd['Binding']['m_kind'] = 1; xd['Binding']['m_direct']['Path']['m_path'] = 'Team.Tactic.FirstTeamPlayers'
+            xd['InitFunction']['m_target']['m_guid'] = '07913d3a50d1722459665dca2bf524a3'
+            xd['InitFunction']['m_inputs']['m_variable']['m_argumentBytes'] = list(string_list_arg([
+                'position-dropdown', 'portrait-name', 'assistant-opinion-current-ability-in-selected-ip-role',
+                'assistant-opinion-current-ability-in-selected-oop-role', 'tactical-effectiveness-role-suitability',
+                'tactical-effectiveness-gauge', 'form', 'last-five-matches-rating', 'average-rating', 'stats-overall-appearances']))
+            xd.update({'ResizeColumnWidthsToFit': 1, 'ResizeColumnWidthsToFit_UxmlAttributeFlags': 1, 'DisableSorting': 0, 'name': 'CtrlFirstXITable',
+                       'pickingMode': 0, 'SetIgnorePickingMode': 0})     # the tile's copy ignored the mouse; here headers sort and names open profiles
+            t.refs[plan]['data']['m_Children'].append({'rid': xi})
             # the issues
             box, _ = t.add_ve(row, ['ctrl-planner-issues'], 'CtrlPlannerIssues', 1710010003)
             t.refs[row]['data']['m_Children'].append({'rid': box})
@@ -714,8 +733,8 @@ def ui_trees():
             for rid in lists:
                 d = t.sd(t.refs[rid])['data']; d.update({'Truncate': 0, 'ScrollViewMode': 0}); d['FixedElementSize'] = 52.0
                 t.refs[rid]['data']['m_Classes'] = ['ctrl-planner-issues__list']
-            print('squad planner: full squad plan and position issues under the table', len(lists))
-        else: print('SKIP: squad planner bottom panel', n, len(sib), len(tbl), len(hdr), len(has), len(none_), len(src_list))
+            print('squad planner: first XI check and position issues under the table', len(lists))
+        else: print('SKIP: squad planner bottom panel', n, len(sib), len(tbl), len(hdr), len(has), len(none_), len(src_tbl))
         if n == 2: t.save(); print('squad planner: columns resizable, movable, fill the width, remember the view')
         else: print('SKIP: squad planner tables not found')
     else: print('SKIP: no RecruitmentSquadPlannerTableBlock')
