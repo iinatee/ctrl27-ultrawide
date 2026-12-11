@@ -74,22 +74,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding-top: 30px;
+  padding-top: 22px;
 }
 
-/* Same size as each other and as the training dropdowns, level with them. */
+/* Same height as the training dropdowns (24) and level with them: Praise beside Individual Training Focus and Training
+   Intensity, Criticise beside IP and OOP Role (the dropdown rows are 58 apart). Measured in game at 3440x1440. */
 .ctrl-training-feedback-action {
   flex-shrink: 0;
   width: 340px;
-  height: 32px;
-  margin-bottom: 46px;
+  height: 24px;
+  margin-bottom: 34px;
 }
 
 .ctrl-training-feedback-action Button,
 .ctrl-training-feedback-action SIButton {
   width: 100%;
-  height: 32px;
-  min-height: 32px;
+  height: 24px;
+  min-height: 24px;
+  padding-top: 0;
+  padding-bottom: 0;
   padding-left: 12px;
   padding-right: 12px;
   justify-content: center;
