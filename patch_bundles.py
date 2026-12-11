@@ -560,17 +560,41 @@ def ui_trees():
                         bc['m_target']['m_guid'] = '81a2eecdc832bd0499ca2c24a003cf46'
                         bc['m_inputs']['m_variable']['m_argumentBytes'] = list(b'\x01' + asset_arg(PLANNER_CLUB_VIEWS))
                         print('squad planner: view dropdown keeps the chosen view')
-        # Position view: under the table, the squad's position issues (the list on FM's Squad Planner portal tile: each issue with
-        # its position icon, position and FM's explanation), so the space below a short player list is used. Copied from
-        # SquadPlannerTile_8x4: its heading (the count of issues), the list, and the no-issues line; the list shows every issue
-        # in a column instead of the first three in a row.
+        # Position view, under the table: the whole squad plan and the squad's position issues, side by side.
+        # - The squad plan is a row of FM's position cards (PlayerIndicatorBase, the cards of its Full Squad view): one per position
+        #   of the tactic, GK to strikers, each listing the players planned there for the season chosen at the top. FM's Full
+        #   Squad view lays these cards on a pitch, which needs the whole screen; in a row they fit the space under the table.
+        #   The list is bound to the plan's positions (Team.Manager.SquadPlanner.CurrentFullSquadPositionPlans, as FM's view is)
+        #   and hands each card its position as `position`, as FM's pitch does.
+        # - The issues are the list on FM's Squad Planner portal tile (SquadPlannerTile_8x4): its heading (the count of issues),
+        #   each issue with its position and FM's explanation, and the no-issues line; all issues in a scrolling column.
         tile = Tree(objs['SquadPlannerTile_8x4']) if 'SquadPlannerTile_8x4' in objs else None
         sib = t.named('Siblock'); tbl = t.named('Table')
         hdr = [rid for rid, r in tile.refs.items() if tile.sd(r) and (tile.sd(r)['data'].get('TextBinding') or {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'Team.Manager.SquadPlanner.OverviewIssuesHeader'] if tile else []
         has = tile.named('SIVisible-HasPositionIssues') if tile else []; none_ = tile.named('SIVisible-NoPositionIssues') if tile else []
-        if n == 2 and len(sib) == 1 and len(tbl) == 1 and len(hdr) == 1 and len(has) == 1 and len(none_) == 1:
-            box, _ = t.add_ve(sib[0], ['ctrl-planner-issues'], 'CtrlPlannerIssues', 1710010001)
-            kids = t.refs[sib[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(tbl[0]) + 1, {'rid': box})
+        src_list = [rid for rid, r in tile.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.StreamedObjectList'] if tile else []
+        if n == 2 and len(sib) == 1 and len(tbl) == 1 and len(hdr) == 1 and len(has) == 1 and len(none_) == 1 and len(src_list) == 1:
+            row, _ = t.add_ve(sib[0], ['ctrl-planner-bottom'], 'CtrlPlannerBottom', 1710010001)
+            kids = t.refs[sib[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(tbl[0]) + 1, {'rid': row})
+            # the squad plan: a title and the row of position cards
+            plan, _ = t.add_ve(row, ['ctrl-planner-plan'], 'CtrlPlannerPlan', 1710012001)
+            t.refs[row]['data']['m_Children'].append({'rid': plan})
+            title = t.clone(tile, hdr[0], plan, 1710012011, classes=['heading-sm', 'ctrl-planner-plan__title'])
+            tsd = t.sd(t.refs[title])['data']; tsd['TextBinding']['m_kind'] = 0
+            tsd['TextBinding']['m_direct']['Path']['m_path'] = ''
+            tsd['TextBinding']['m_visualFunction'] = {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}
+            tsd.update({'text': 'Full Squad Plan', 'text_UxmlAttributeFlags': 1, 'DebugDisplay': 'Full Squad Plan'})
+            t.refs[plan]['data']['m_Children'].append({'rid': title})
+            cards = t.clone(tile, src_list[0], plan, 1710012021, classes=['row-direction-normal', 'ctrl-planner-plan__cards'])
+            cd = t.sd(t.refs[cards])['data']
+            cd['Binding']['m_direct']['Path']['m_path'] = 'Team.Manager.SquadPlanner.CurrentFullSquadPositionPlans'
+            cd['RowTemplate']['m_AssetGUID'] = 'a57aa978934bc2a498445d6220aa19ca'          # PlayerIndicatorBase
+            cd.update({'RowParamName': 'position', 'Truncate': 0, 'NumPreviewElements': 0, 'Direction': 1, 'ScrollViewMode': 1,
+                       'FixedElementSize': 212.0, 'HorizontalScrollerVisibility': 0, 'pickingMode': 0, 'SetIgnorePickingMode': 0})   # it scrolls
+            t.refs[plan]['data']['m_Children'].append({'rid': cards})
+            # the issues
+            box, _ = t.add_ve(row, ['ctrl-planner-issues'], 'CtrlPlannerIssues', 1710010003)
+            t.refs[row]['data']['m_Children'].append({'rid': box})
             for src, cls in ((hdr[0], ['heading-sm', 'ctrl-planner-issues__title']), (has[0], ['ctrl-planner-issues__list-frame']),
                              (none_[0], ['ctrl-planner-issues__none'])):
                 t.refs[box]['data']['m_Children'].append({'rid': t.clone(tile, src, box, 1710010011, classes=cls)})
@@ -579,8 +603,8 @@ def ui_trees():
             for rid in lists:
                 d = t.sd(t.refs[rid])['data']; d.update({'Truncate': 0, 'ScrollViewMode': 0}); d['FixedElementSize'] = 52.0
                 t.refs[rid]['data']['m_Classes'] = ['ctrl-planner-issues__list']
-            print('squad planner: position issues under the table', len(lists))
-        else: print('SKIP: squad planner position issues', n, len(sib), len(tbl), len(hdr), len(has), len(none_))
+            print('squad planner: full squad plan and position issues under the table', len(lists))
+        else: print('SKIP: squad planner bottom panel', n, len(sib), len(tbl), len(hdr), len(has), len(none_), len(src_list))
         if n == 2: t.save(); print('squad planner: columns resizable, movable, fill the width, remember the view')
         else: print('SKIP: squad planner tables not found')
     else: print('SKIP: no RecruitmentSquadPlannerTableBlock')

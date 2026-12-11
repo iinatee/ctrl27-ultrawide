@@ -948,20 +948,39 @@ Tooltip .attributes-key-ip {
   width: 320px;
 }
 
-/* Squad Planner, Position view: the squad's position issues under the player table (layout patch), full width with a divider
-   above, sharing the height with the table. The list scrolls if there are more issues than fit. */
-.ctrl-planner-issues {
+/* Squad Planner, Position view: under the player table (layout patch), the full squad plan as a row of FM's position cards
+   (GK to strikers, scrolling sideways if they don't all fit), and the squad's position issues in a column beside it. The row
+   is as tall as a card; the table has the rest. */
+.ctrl-planner-bottom {
   align-self: stretch;
   border-top-color: rgba(255, 255, 255, 0.1);
   border-top-width: 1px;
-  flex-basis: 0;
-  flex-grow: 1;
+  flex-direction: row;
+  flex-shrink: 0;
+  height: 186px;
   margin-top: 12px;
   padding-top: 12px;
 }
 
+.ctrl-planner-plan {
+  flex-grow: 1;
+  margin-right: 24px;
+  min-width: 0;
+}
+
+.ctrl-planner-plan .ctrl-planner-plan__title,
 .ctrl-planner-issues .ctrl-planner-issues__title {
   margin-bottom: 8px;
+}
+
+.ctrl-planner-plan .ctrl-planner-plan__cards {
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.ctrl-planner-issues {
+  flex-shrink: 0;
+  width: 360px;
 }
 
 .ctrl-planner-issues .ctrl-planner-issues__list-frame,
