@@ -720,8 +720,7 @@ def ui_trees():
                 'assistant-opinion-current-ability-in-selected-oop-role', 'tactical-effectiveness-role-suitability',
                 'tactical-effectiveness-gauge', 'form', 'last-five-matches-rating', 'average-rating', 'stats-overall-appearances']))
             xd.update({'ResizeColumnWidthsToFit': 1, 'ResizeColumnWidthsToFit_UxmlAttributeFlags': 1, 'DisableSorting': 0, 'name': 'CtrlFirstXITable',
-                       'pickingMode': 0, 'SetIgnorePickingMode': 0,       # the tile's copy ignored the mouse; here headers sort and names open profiles
-                       'FixedElementSize': 27.0})                         # eleven rows fit without squeezing the position table above
+                       'pickingMode': 0, 'SetIgnorePickingMode': 0})     # the tile's copy ignored the mouse; here headers sort and names open profiles
             t.refs[plan]['data']['m_Children'].append({'rid': xi})
             # the issues
             box, _ = t.add_ve(row, ['ctrl-planner-issues'], 'CtrlPlannerIssues', 1710010003)

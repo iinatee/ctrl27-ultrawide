@@ -143,8 +143,7 @@
   margin-right: 0;
 }
 
-/* Bookmarks look exactly like the section tabs beside them: same text size, colour, spacing and hover, on the same line
-   (the label had a few pixels of top padding, which sat the bookmarks lower than the tabs on every screen). */
+/* Bookmarks look exactly like the section tabs beside them: same text size, colour, spacing and hover. */
 .bookmarks-button,
 .bookmarks-button:hover {
   padding-top: 0;
@@ -175,6 +174,12 @@
 
 #BookmarksText {
   display: none;
+}
+
+/* FM centres the bookmarks in the bar while the section tabs hang from its top, which left the bookmarks 5px lower than the
+   tabs on every screen. They're lifted by that much; the divider stays where it is. */
+.tile-mockups-navigation-hi-res-bookmarks-secondary-nav > * {
+  translate: 0 -5px;
 }
 
 /* Messages: the open message and the one under the mouse are easy to tell apart. */
@@ -950,15 +955,15 @@ Tooltip .attributes-key-ip {
 }
 
 /* Squad Planner, Position view: under the table, a check on the current first XI (role fit, effectiveness and form, one row per
-   player) and the squad's position issues in a column beside it. The section is just tall enough for all eleven rows (27px
-   each, layout patch), so the position table above still shows three players in full. */
+   player) and the squad's position issues in a column beside it. The section is just tall enough for all eleven rows, and
+   the position table above shows exactly three players, scrolling for more. */
 .ctrl-planner-bottom {
   align-self: stretch;
   border-top-color: rgba(255, 255, 255, 0.1);
   border-top-width: 1px;
   flex-direction: row;
   flex-shrink: 0;
-  height: 368px;
+  height: 392px;
   margin-top: 8px;
   padding-top: 8px;
 }

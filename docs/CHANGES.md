@@ -8,7 +8,7 @@
 | Player profile, Overview | Player → Overview (large interface layout) | Attributes panel 880px so values sit near names; wider middle column; right column holds Tactical Effectiveness, Traits and Bans |
 | Player profile attributes | Player → Overview | Key / Preferable legend hidden so Technical and Set Pieces fit without scrolling |
 | Training → Individual | Training → Individual | Attribute blocks capped at 360px; player list 44% wide; styling for the Praise / Criticise buttons |
-| Header bookmarks | Every screen | All bookmarks shown as text tabs after the section tabs, with a divider; icons and "+N" hidden; text size, colour, spacing and hover match the section tabs exactly, on the same line as them; menu button pinned right. Needs **Show bookmark labels** on. |
+| Header bookmarks | Every screen | All bookmarks shown as text tabs after the section tabs, with a divider; icons and "+N" hidden; text size, colour, spacing and hover match the section tabs exactly, lifted 5px onto the tabs' line (FM centres them in the bar, the tabs hang from its top); menu button pinned right. Needs **Show bookmark labels** on. |
 | Average rating pills and form bars | Everywhere | The darker the green, the better: 7–8 a lighter green, 8–9 darker, 9–10 darkest (the skin had 8–9 lighter and yellower than 7–8) |
 | Messages | Portal → Overview / Messages | Open message: yellow bar and lighter background; hover: softer highlight |
 | Table checkboxes | Staff and other tables | Visible grey outline (the skin's zero-width thin borders hid them) |
@@ -38,7 +38,7 @@
 | Competitions Hub | Portal → News home | The two competitions share the column equally; the first league's table was squeezed to a single row |
 | Position pickers | Player search filters, Squad Planner | Picked positions on the pitch stand out from the rest; Squad Planner position issues are drawn as a full outline exactly around the position |
 | Performance Data | Player → Overview tile, Player → Performance | Chart labels on one line, never cut short; on the profile tile the written summary takes a little under half the width so the chart has room |
-| Squad Planner, under the table | Recruitment → Squad Planner → Position view | The first XI check and the position issues column under the table: a divider above, 368px tall (all eleven rows at 27px, leaving the position table room for three players in full), the issues 280px wide |
+| Squad Planner, under the table | Recruitment → Squad Planner → Position view | The first XI check and the position issues column under the table: a divider above, 392px tall (all eleven rows), so the position table above shows exactly three players and scrolls for more, the issues 280px wide |
 | Squad Planner, Full Squad View | Recruitment → Squad Planner → Full Squad View | Position cards 330px wide (FM's are 200px), so players' full names show |
 | Thematic font text | Everywhere | Text in the skin's thematic font (headings, tab labels, names on the hover card and profiles) is drawn with Unity's standard text generator. Inside buttons and tooltips FM uses the advanced generator, which can't use the skin's plain .ttf font: it logged "FontAsset is invalid" with a stack trace several thousand times a session and then drew the text the standard way anyway |
 
