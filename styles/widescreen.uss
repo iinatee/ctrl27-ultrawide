@@ -936,6 +936,16 @@ Tooltip .attributes-key-ip {
   max-width: 55px;
 }
 
+/* the Data Hub's Key Findings radars (General Performance, Team Attacking) have room for longer names, and its square
+   radars for their short ones */
+.ctrl-large-chart .spider-chart-label-name.spider-chart-comparison-label--truncate {
+  max-width: 80px;
+}
+
+.ctrl-hero-chart .spider-chart-label-name.spider-chart-comparison-label--truncate {
+  max-width: 130px;
+}
+
 .ctrl-perf-chart .spider-chart-label-name.spider-chart-comparison-label--truncate {
   max-width: none;
   overflow: visible;
@@ -1120,5 +1130,5 @@ Tooltip .attributes-key-ip {
 
 .ctrl-scatter-tip .ctrl-scatter-tip__stat {
   margin-right: 16px;
-  max-width: 220px;
+  max-width: 320px;
 }

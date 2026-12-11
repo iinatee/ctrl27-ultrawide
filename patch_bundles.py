@@ -244,12 +244,12 @@ def rebuilt_views(views, col, setview):
     # General Info is the one to leave selected: who they are (position, best role, age, ability, potential), whether they're
     # ready (condition, sharpness, morale), how they're doing (rating, apps, goals, xG, assists, xA), whether they're settled (playing time,
     # happiness) and what they cost (wage, expiry, value). The other views go deeper on one subject.
-    build('FirstTeamTableGeneralInfo', head + [('position', 130, 120, 1.0), ('assistant-opinion-best-role', 90, 80),
-        ('age', 45, 40), ('scout-opinion-current-ability', 90, 90), ('scout-opinion-potential-ability', 90, 90),
-        ('condition-icon', 44, 40), ('match-sharpness', 44, 40), ('morale-icon-only', 40, 36), ('average-rating', 70, 60),
-        ('stats-overall-appearances', 55, 50), ('goals', 45, 40), ('expected-goals', 55, 50), ('stats-overall-assists', 45, 40),
-        ('expected-assists', 55, 50), ('playing-time', 160, 150), ('hierarchy-overall-happiness', 100, 90),
-        ('wage', 105, 100), ('contract-expiry-date', 110, 105), ('transfer-value', 145, 140)])
+    build('FirstTeamTableGeneralInfo', head + [('position', 120, 110, 1.0), ('assistant-opinion-best-role', 80, 70),
+        ('age', 45, 40), ('scout-opinion-current-ability', 85, 85), ('scout-opinion-potential-ability', 85, 85),
+        ('condition-icon', 40, 36), ('match-sharpness', 40, 36), ('morale-icon-only', 40, 36), ('average-rating', 70, 60),
+        ('stats-overall-appearances', 55, 50), ('goals', 42, 40), ('expected-goals', 50, 46), ('stats-overall-assists', 42, 40),
+        ('expected-assists', 50, 46), ('playing-time', 150, 140), ('hierarchy-overall-happiness', 95, 90),
+        ('wage', 100, 95), ('contract-expiry-date', 110, 105), ('transfer-value', 140, 135)])
     build('FirstTeamTableSelectionInfo', head + [('position', 150, 130, 1.0), ('condition-icon', 50, 44), ('match-sharpness', 50, 44),
         ('morale-icon-only', 46, 36), ('overall-injury-risk', 100, 90), ('form', 90, 64), ('last-five-matches-rating', 100, 90),
         ('average-rating', 80, 70), ('stats-overall-appearances', 60, 50), ('goals', 50, 44), ('stats-overall-assists', 50, 44),
@@ -659,8 +659,7 @@ def ui_trees():
     #     the vertical axis's stat above the chart and the horizontal one's below it (graph.YaxisData / XaxisData, as the
     #     Data Hub's full-size chart labels its axes), and the competition line shrinks to a caption to make room. Hovering a
     #     dot shows the player or team with both stats and their values (the full-size chart's tooltip rows), not just a
-    #     name. Team and Player Analytics lay their visuals out three to a row across the screen, not six small squares
-    #     in a line with the rest of the screen empty.
+    #     name.
     if 'ScatterGraphTile_4x4' in objs:
         t = Tree(objs['ScatterGraphTile_4x4'])
         title = t.named('Title'); chart = t.named('scatter_chart')
@@ -702,14 +701,29 @@ def ui_trees():
                                 'm_visualFunction': {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}}
             t.save(); print('data hub: scatter dot tooltips show both stats')
         else: print('SKIP: scatter tooltip layout', len(comp), len(rows))
-    for blk in ('TeamAnalyticsBlock_20x8', 'PlayerAnalyticsBlock_20x8'):
-        if blk not in objs: print('SKIP: no', blk); continue
-        t = Tree(objs[blk]); n = 0
+    # The Key Findings' large radars (General Performance, Team Attacking: SpiderGraph-hero) had a small chart beside a
+    # one-line verdict, with half the tile empty: the chart is drawn larger, its labels get more room than FM's 55px
+    # (widescreen.uss), and the text is FM's extended summary, which adds what stands out stat by stat.
+    # The Data Hub's square radars (SpiderGraph-large) show their short stat names ("Sh/Gm", "OpPPDA") whole: 80px, not 55.
+    if 'SpiderGraph-large' in objs:
+        t = Tree(objs['SpiderGraph-large']); n = 0
         for rid, r in t.refs.items():
-            if (r.get('data') or {}).get('m_FullTypeName', '').endswith('GridSelector'):
-                t.sd(r)['data'].update({'Columns': 3, 'DynamicColumnsNumber': 0, 'DynamicElementSize': 1, 'FixedElementSize': 0.0}); n += 1
-        if n == 1: t.save(); print('data hub:', blk, 'three visuals to a row')
-        else: print('SKIP:', blk, n)
+            d = r.get('data') or {}
+            if d.get('m_FullTypeName', '').endswith('FMSpiderChart'): d['m_Classes'] = d['m_Classes'] + ['ctrl-large-chart']; n += 1
+        if n == 1: t.save(); print('data hub: square radars show short names whole')
+        else: print('SKIP: SpiderGraph-large layout', n)
+    if 'SpiderGraph-hero' in objs:
+        t = Tree(objs['SpiderGraph-hero']); n = 0
+        for rid, r in t.refs.items():
+            d = r.get('data') or {}; x = t.sd(r)
+            if not x: continue
+            if d.get('m_FullTypeName', '').endswith('FMSpiderChart'):
+                d['m_Classes'] = d['m_Classes'] + ['ctrl-hero-chart']; x['data']['SpiderChartRadiusPercentage'] = 27.0; n += 1
+            tb = x['data'].get('TextBinding') or {}
+            if tb.get('m_direct', {}).get('Path', {}).get('m_path') == 'polygonobservation.PerformanceSummary':
+                tb['m_direct']['Path']['m_path'] = 'polygonobservation.PerformanceSummaryExtended'; n += 1
+        if n == 2: t.save(); print('data hub: key findings radars larger, extended summary')
+        else: print('SKIP: SpiderGraph-hero layout', n)
     # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen, and spread to fill the
     #    table's width (the Squad screen's ResizeColumnWidthsToFit). FM saves a changed layout as a "Copy of ..." view, which stays in
     #    the view dropdown (Planning) for next time; the dropdown itself opens on Planning.
