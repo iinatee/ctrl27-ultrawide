@@ -590,7 +590,7 @@ def ui_trees():
             cd['Binding']['m_direct']['Path']['m_path'] = 'Team.Manager.SquadPlanner.CurrentFullSquadPositionPlans'
             cd['RowTemplate']['m_AssetGUID'] = 'a57aa978934bc2a498445d6220aa19ca'          # PlayerIndicatorBase
             cd.update({'RowParamName': 'position', 'Truncate': 0, 'NumPreviewElements': 0, 'Direction': 1, 'ScrollViewMode': 1,
-                       'FixedElementSize': 212.0, 'HorizontalScrollerVisibility': 0, 'pickingMode': 0, 'SetIgnorePickingMode': 0})   # it scrolls
+                       'FixedElementSize': 252.0, 'HorizontalScrollerVisibility': 0, 'pickingMode': 0, 'SetIgnorePickingMode': 0})   # it scrolls
             t.refs[plan]['data']['m_Children'].append({'rid': cards})
             # the issues
             box, _ = t.add_ve(row, ['ctrl-planner-issues'], 'CtrlPlannerIssues', 1710010003)
@@ -618,7 +618,32 @@ def global_trees():
     staff_search_ranges(objs)
     attribute_colours(objs)
     form_dates(objs)
+    full_squad_cards(objs)
     save(env, name)
+
+def full_squad_cards(objs):
+    """Squad Planner, Full Squad View: the pitch gets a class so widescreen.uss can widen its position cards (FM caps them at
+    about 200px, so names are cut short on a pitch that has room to spare)."""
+    if 'RecruitmentSquadPlannerFullSquadBlock' not in objs: print('SKIP: no RecruitmentSquadPlannerFullSquadBlock'); return
+    o = objs['RecruitmentSquadPlannerFullSquadBlock']; tt = o.read_typetree(); n = 0
+    for r in tt['references']['RefIds']:
+        d = r.get('data') or {}
+        if d.get('m_FullTypeName') == 'FM.UI.FMTacticsPanel' and 'ctrl-fullsquad-pitch' not in d['m_Classes']:
+            d['m_Classes'] = d['m_Classes'] + ['ctrl-fullsquad-pitch']; n += 1
+    if n == 1: o.save_typetree(tt); print('full squad view: pitch tagged for wider cards')
+    else: print('SKIP: full squad view pitch', n)
+    # each player row on a card (RecruitmentSquadPlannerPlayerIndicatorRow) gave the name a fixed 100px in its inline style; the
+    # cap goes and the name takes the row's free width (widescreen.uss), so a wider card shows more of it
+    if 'RecruitmentSquadPlannerPlayerIndicatorRow' not in objs: print('SKIP: no RecruitmentSquadPlannerPlayerIndicatorRow'); return
+    o = objs['RecruitmentSquadPlannerPlayerIndicatorRow']; tt = o.read_typetree(); refs = {r['rid']: r for r in tt['references']['RefIds']}; m = 0
+    for r in tt['references']['RefIds']:
+        d = r.get('data') or {}
+        sd = refs.get((d.get('m_SerializedData') or {}).get('rid'))
+        if d.get('m_FullTypeName') == 'SI.Bindable.SIText' and sd and sd['data'].get('TextBinding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'Player.Name':
+            d['m_RuleIndex'] = -1; d['m_Classes'] = d['m_Classes'] + ['ctrl-sp-row-name']
+            box = refs[d['m_Parent']['rid']]['data']; box['m_Classes'] = box['m_Classes'] + ['ctrl-sp-row-namebox']; m += 1
+    if m == 1: o.save_typetree(tt); print('squad planner cards: player names use the free width')
+    else: print('SKIP: squad planner card name', m)
 
 def form_dates(objs):
     """Player hover card, Form: each match card shows the match date above the result, as FM's short date (the one on the

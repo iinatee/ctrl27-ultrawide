@@ -980,11 +980,42 @@ Tooltip .attributes-key-ip {
 
 .ctrl-planner-issues {
   flex-shrink: 0;
-  width: 360px;
+  width: 280px;
 }
 
 .ctrl-planner-issues .ctrl-planner-issues__list-frame,
 .ctrl-planner-issues .ctrl-planner-issues__list {
   flex-grow: 1;
   min-height: 0;
+}
+
+/* Squad Planner, Full Squad View: wider position cards, so players' names aren't cut short (FM caps a card at about 200px;
+   the pitch has room for more between its columns). */
+.ctrl-fullsquad-pitch .playerindicator_container {
+  max-width: 330px;
+  width: 330px;
+}
+
+/* the same cards in the row under the Position view table: a little wider than FM's 200px so most full names fit (the row
+   steps every 252px and scrolls) */
+.ctrl-planner-plan__cards .playerindicator_container {
+  max-width: 244px;
+  width: 244px;
+}
+
+/* Squad Planner position cards (Full Squad View, and the row under the Position view table): a player's name takes the row's
+   free width instead of a fixed 100px (layout patch), shortened with an ellipsis only if it still doesn't fit. */
+.ctrl-sp-row-namebox {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.ctrl-sp-row-name {
+  -unity-text-align: middle-left;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -37,7 +37,8 @@
 | Competitions Hub | Portal → News home | The two competitions share the column equally; the first league's table was squeezed to a single row |
 | Position pickers | Player search filters, Squad Planner | Picked positions on the pitch stand out from the rest; Squad Planner position issues are drawn as a full outline exactly around the position |
 | Performance Data | Player → Overview tile, Player → Performance | Chart labels on one line, never cut short; on the profile tile the written summary takes a little under half the width so the chart has room |
-| Squad Planner, under the table | Recruitment → Squad Planner → Position view | The full squad plan row and the position issues column under the table: a divider above, as tall as a card, the issues 360px wide |
+| Squad Planner, under the table | Recruitment → Squad Planner → Position view | The full squad plan row and the position issues column under the table: a divider above, as tall as a card, the cards 244px wide (FM's are 200px) so most full names fit, the issues 280px wide |
+| Squad Planner, Full Squad View | Recruitment → Squad Planner → Full Squad View | Position cards 330px wide (FM's are 200px), so players' full names show |
 | Thematic font text | Everywhere | Text in the skin's thematic font (headings, tab labels, names on the hover card and profiles) is drawn with Unity's standard text generator. Inside buttons and tooltips FM uses the advanced generator, which can't use the skin's plain .ttf font: it logged "FontAsset is invalid" with a stack trace several thousand times a session and then drew the text the standard way anyway |
 
 ## Layout patch (`patch_bundles.py`)
@@ -70,6 +71,7 @@
 |---|---|
 | `PlayerFormBarChartItem` (CTRL 27's Form match card) | The match date, in FM's short date format, above each result in the hover card's Form section |
 | `PersonSearchAttributeFiltersMainBlock` | Staff search attribute filter: a line under the min / max dropdowns giving each word's number range (Unsuited 1–3, Reasonable 4–6, Competent 7–9, Average 10–11, Good 12–14, Very Good 15–17, Outstanding 18–19, Elite 20). Staff search only; player search is unchanged |
+| `RecruitmentSquadPlannerFullSquadBlock`, `RecruitmentSquadPlannerPlayerIndicatorRow` (Squad Planner position cards) | The Full Squad View's pitch is tagged so the stylesheet can widen its cards; on every card the player's name takes the row's free width instead of a fixed 100px (its inline style), so a wider card shows more of the name |
 | `AttributeBadge`, `AttributeBadgeNonPlayer` | Player attribute numbers, and staff attributes shown as numbers, take their colour from the same rating bands as staff attribute words (the skin colours them), instead of FM's attribute colour scheme. FM's Preferences → attribute colours no longer change these numbers. Since FM's December update, staff attributes as numbers is FM's own preference (Preferences → Display non-player attributes as numbers); the patch no longer changes staff attributes itself |
 
 ### `ui-tileslayouts_assets_all.bundle` (tile layouts)
