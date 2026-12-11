@@ -54,6 +54,21 @@
 | Save and Load game lists (`SaveGameLocalCardTableViewSettings` and four others) | "Last saved" column 170px so the date and time fit on one line |
 | In-match Tactics, Selection Info views (`TacticTeamSelectionTableView…SelectionInfoInMatch`, three views; the two Collapsed views were removed in FM's December update) | Body Language 140px and Performance 165px ("Motivated", "Nothing to note" in full at Larger text); Performance column added where it was missing |
 
+**Built-in views rebuilt for 21:9.** Each keeps the columns that belong to its screen and its title, sized so nothing is cut short; the player's name (and position) take the spare width, and every column is always shown (FM dropped some it judged wouldn't fit, even with room to spare). Your own custom views are stored in your save and are unchanged.
+
+| View | Columns now |
+|---|---|
+| Tactics → Selection Info (Combined, In/Out of Possession, Both) | Position, roles, Tactic/Role Ability, PI, Player, Positions, Inf, Effectiveness, Condition, Sharpness, Fatigue, Morale, Overall Risk, Form, Av Rat, Apps, Goals, Assists, Match Load, Last Match Rating. Playing-time happiness, cards, PoM, minutes, win ratio, training load, time missed and games missed (FM squeezed in 28 columns, cutting most of them short) move out |
+| Tactics → Fitness | Position, roles, Player, Positions, Inf, Condition, Sharpness, Fatigue, Overall Risk, Match Load, Training Load, Injury Susceptibility, Time Missed, Games Missed in a Row, Recurring Injury |
+| Squad → General Info | Picked, Inf, Player, Position, Best Pos, Best Role, Age, Ability, Potential, Nation, Personality, Playing Time, Wage, Expires, Transfer Value (hierarchy, happiness and promises are in Dynamics) |
+| Squad → Selection Info | Position, Condition, Sharpness, Morale, Overall Risk, Form, Last 5 Games, Av Rat, Apps, Goals, Assists, PoM, Minutes, Playing Time Happiness, Effectiveness, Yellow Cards |
+| Squad → Contract | Age, Position, Playing Time, Contract Status, Wage, Expires, Transfer Value, Minimum Fee Release Clause, Yearly Wage Rise, offered contract's wage and expiry |
+| Squad → Development | Age, Position, Personality, Progress, Ability, Potential, Training Rating, Additional Focus, Recent Changes, Training Load, Best Role |
+| Squad → Playing Time | Age, Position, Playing Time (agreed, actual, future), Playing Time Happiness, Apps, Starts, Mins/Gm, Promises, Form, Av Rat |
+| Squad → Dynamics | Age, Nation, Personality, Morale, Hierarchy, Social Group, Overall Happiness, Promises, Media Handling, Playing Time Happiness |
+| Squad → Transfer | Age, Position, Transfer Status, Loan Status, Asking Price, Transfer Value, Wage, Expires, Transfer Options, Agent |
+| Player Search / Database → Overview, General Info, Contract, Transfer, Selection Info, Scout – Position | Full club and nation names (not icons), age in every view, and the columns each title promises: General Info adds Ability, Potential, Personality, Preferred Foot, Wage and Expires; Contract adds the release clause; Transfer adds position, wage, expiry and transfer status; Scout – Position shows both best roles and strengths/weaknesses |
+
 ### `ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle` (screen layouts)
 
 | Layout | Change |
