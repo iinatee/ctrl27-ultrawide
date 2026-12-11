@@ -209,7 +209,7 @@ def rebuilt_views(views, col, setview):
         setview(v, [mk(*x, frm=v) for x in spec])
     # ---- Tactics (team selection): what you pick a side on. Fitness, form, risk and this season's output stay; playing-time
     #      happiness, cards, player of the match, minutes, win ratio, training load and time missed (squad matters) go.
-    sel_tail = [('player-instructions', 36, 32), ('name', 220, 150, 1.0), ('positions', 150, 100), ('inf-team', 50, 40),
+    sel_tail = [('player-instructions', 36, 32), ('name', 200, 150, 1.0), ('positions', 150, 100), ('age', 45, 40), ('inf-team', 50, 40),
         ('tactical-effectiveness-gauge', 80, 70), ('condition', 44, 40), ('sharpness', 44, 40), ('fatigue-icon', 50, 44),
         ('morale-icon-only', 46, 40), ('overall-injury-risk', 112, 96), ('form-with-value', 110, 110),
         ('average-rating', 64, 56), ('apps', 50, 44), ('overall-goals', 44, 40), ('overall-assists', 44, 40),
@@ -228,10 +228,14 @@ def rebuilt_views(views, col, setview):
     # ---- Squad screen (First Team table): each view sticks to its subject; name and position grow into the spare width.
     #      Every column is kept (no priorities): the widths add up to less than the table's width in a 21:9 window.
     head = [('position-dropdown', 110, 100), ('inf-team', 50, 47), ('portrait-name', 200, 180, 2.0)]
-    build('FirstTeamTableGeneralInfo', head + [('position', 150, 130, 1.0), ('assistant-opinion-best-position', 80, 70),
-        ('assistant-opinion-best-role', 100, 90), ('age', 50, 45), ('scout-opinion-current-ability', 90, 90),
-        ('scout-opinion-potential-ability', 90, 90), ('nation-small', 90, 80), ('personality', 160, 140),
-        ('playing-time', 190, 150), ('wage', 110, 100), ('contract-expiry-date', 120, 110), ('transfer-value', 150, 140)])
+    # General Info is the one to leave selected: who they are (position, best role, age, ability, potential), whether they're
+    # ready (condition, sharpness, morale), how they're doing (rating, apps, goals), whether they're settled (playing time,
+    # happiness) and what they cost (wage, expiry, value). The other views go deeper on one subject.
+    build('FirstTeamTableGeneralInfo', head + [('position', 140, 120, 1.0), ('assistant-opinion-best-role', 90, 80),
+        ('age', 45, 40), ('scout-opinion-current-ability', 90, 90), ('scout-opinion-potential-ability', 90, 90),
+        ('condition-icon', 44, 40), ('match-sharpness', 44, 40), ('morale-icon-only', 40, 36), ('average-rating', 70, 60),
+        ('stats-overall-appearances', 55, 50), ('goals', 45, 40), ('playing-time', 165, 150), ('hierarchy-overall-happiness', 100, 90),
+        ('wage', 105, 100), ('contract-expiry-date', 110, 105), ('transfer-value', 150, 140)])
     build('FirstTeamTableSelectionInfo', head + [('position', 150, 130, 1.0), ('condition-icon', 50, 44), ('match-sharpness', 50, 44),
         ('morale-icon-only', 46, 36), ('overall-injury-risk', 100, 90), ('form', 90, 64), ('last-five-matches-rating', 100, 90),
         ('average-rating', 80, 70), ('stats-overall-appearances', 60, 50), ('goals', 50, 44), ('stats-overall-assists', 50, 44),
@@ -260,7 +264,7 @@ def rebuilt_views(views, col, setview):
     sh = [('inf-recruitment', 50, 47), ('portrait-name', 220, 180, 2.0)]
     build('SearchResultsTableOverview', sh + [('nation-small-player-search', 110, 100), ('club-player-search', 200, 120, 1.0),
         ('scouted-best-position-and-role', 170, 140), ('age', 50, 45), ('current-ability-stars', 100, 100), ('potential-ability-stars', 100, 100),
-        ('tactical-effectiveness-gauge', 100, 80), ('transfer-value', 170, 150), ('context-contract-weekly-wage', 130, 120),
+        ('personality', 160, 140), ('preferred-foot', 115, 100), ('tactical-effectiveness-gauge', 100, 80), ('transfer-value', 170, 150), ('context-contract-weekly-wage', 130, 120),
         ('contract-expiry-date', 120, 110), ('recommendation-short-text', 180, 120), ('knowledge', 160, 140)])
     build('SearchResultsTableGeneralInfo', [('recommendation-grade-only', 50, 50)] + sh + [('age', 50, 45),
         ('scouted-best-position', 110, 100), ('club-player-search', 200, 120, 1.0), ('nation-small-player-search', 110, 100),
