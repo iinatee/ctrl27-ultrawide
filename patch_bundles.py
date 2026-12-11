@@ -642,8 +642,26 @@ def full_squad_cards(objs):
         if d.get('m_FullTypeName') == 'SI.Bindable.SIText' and sd and sd['data'].get('TextBinding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'Player.Name':
             d['m_RuleIndex'] = -1; d['m_Classes'] = d['m_Classes'] + ['ctrl-sp-row-name']
             box = refs[d['m_Parent']['rid']]['data']; box['m_Classes'] = box['m_Classes'] + ['ctrl-sp-row-namebox']; m += 1
-    if m == 1: o.save_typetree(tt); print('squad planner cards: player names use the free width')
+    for r in tt['references']['RefIds']:                       # the row itself fills the card's list (widescreen.uss)
+        d = r.get('data') or {}
+        if d.get('m_FullTypeName') == 'SI.UI.ComponentElement' and m == 1: d['m_Classes'] = d['m_Classes'] + ['ctrl-sp-row']; m += 1
+    if m == 2: o.save_typetree(tt); print('squad planner cards: player names use the free width')
     else: print('SKIP: squad planner card name', m)
+    # the card (PlayerIndicatorBase): its column of 1/2/3 numbers had flex-grow 1 in its inline style and the player list a width
+    # of 100%, so the two split the card and the players sat centred in what was left, leaving a gap after the numbers and the
+    # names cut short. The numbers column keeps its natural width and the list takes the rest (widescreen.uss)
+    if 'PlayerIndicatorBase' not in objs: print('SKIP: no PlayerIndicatorBase'); return
+    o = objs['PlayerIndicatorBase']; tt = o.read_typetree(); refs = {r['rid']: r for r in tt['references']['RefIds']}; k = 0
+    for r in tt['references']['RefIds']:
+        d = r.get('data') or {}
+        if d.get('m_FullTypeName') == 'SI.Bindable.StreamedObjectList':
+            sd = refs.get((d.get('m_SerializedData') or {}).get('rid'))
+            if not sd or sd['data'].get('Binding', {}).get('m_direct', {}).get('Path', {}).get('m_path') != 'position.Players': continue
+            nums = refs[[c['rid'] for c in refs[d['m_Parent']['rid']]['data']['m_Children']][0]]['data']
+            if nums is d or len(nums.get('m_Children', [])) != 3: continue     # the column of three numbers beside the list
+            d['m_RuleIndex'] = -1; d['m_Classes'] = d['m_Classes'] + ['ctrl-sp-indicator-list']; nums['m_RuleIndex'] = -1; k += 1
+    if k == 1: o.save_typetree(tt); print('squad planner cards: player list takes the card width')
+    else: print('SKIP: squad planner card list', k)
 
 def form_dates(objs):
     """Player hover card, Form: each match card shows the match date above the result, as FM's short date (the one on the

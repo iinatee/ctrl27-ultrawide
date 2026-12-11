@@ -1004,7 +1004,7 @@ Tooltip .attributes-key-ip {
 }
 
 /* Squad Planner position cards (Full Squad View, and the row under the Position view table): a player's name takes the row's
-   free width instead of a fixed 100px (layout patch), shortened with an ellipsis only if it still doesn't fit. */
+   free width instead of a fixed 100px (layout patch), cut off at the edge only if it still doesn't fit. */
 .ctrl-sp-row-namebox {
   flex-grow: 1;
   flex-shrink: 1;
@@ -1016,6 +1016,35 @@ Tooltip .attributes-key-ip {
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* clipped rather than shortened with "...": Unity works the ellipsis out once, and a name first laid out while the card was
+   still narrow kept its "..." after the card widened (seen on the Full Squad View) */
+.ctrl-sp-row-namebox .ctrl-sp-row-name {
+  text-overflow: clip;
+}
+
+/* Squad Planner position cards (PlayerIndicatorBase): the player list takes the card's width beside the 1/2/3 numbers (layout
+   patch: both had grown to split the card), and each player row fills it, so the stars sit at the card's right edge and the
+   name has the rest. */
+.ctrl-sp-indicator-list {
+  flex-grow: 1;
+  flex-shrink: 1;
+  height: 100%;
+  margin-bottom: 0;
+  margin-top: 0;
+  min-width: 0;
+}
+
+.playerindicator_bottom .ctrl-sp-indicator-list {
+  align-items: stretch;
+}
+
+.ctrl-sp-indicator-list > * {
+  align-self: stretch;
+}
+
+.ctrl-sp-row {
+  align-self: stretch;
 }
