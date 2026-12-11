@@ -622,10 +622,12 @@ def ui_trees():
                 d['Mappings'] = [m for m in ms if not (m.get('from') == 'competition' and m.get('to', {}).get('m_path') == 'comp')]; n += 1
         if n: t.save(); print('player hover card: unused competition mapping removed', n)
         else: print('SKIP: hover card competition mapping not found')
-    # 11. Performance Data (the player profile's tile, the Performance tab): the charts show FM's stat abbreviations in full ("Pr
-    #     Passes/90", not "Pr Pa..."); the full name stays in each label's tooltip. The charts' label template
-    #     (SpiderChartColourGradedLabel_14px_Short, used only by these four charts) capped a label at 55px in its inline style; the
-    #     cap goes. On the profile tile the chart is a little larger and the written summary a little narrower (widescreen.uss).
+    # 11. Performance Data (the player profile's tile): the chart shows FM's stat abbreviations in full ("Pr Passes/90", not
+    #     "Pr Pa..."); the full name stays in each label's tooltip. The charts' label template (SpiderChartColourGradedLabel_14px_
+    #     Short) capped a label at 55px in its inline style; the cap moves to widescreen.uss, where the profile tile's charts
+    #     (class ctrl-perf-chart) are exempt. Every other chart using the template, the Data Hub's radars among them, keeps
+    #     FM's cap: its labels are placed for it, and uncapped they ran into their values and off the tile. On the profile tile
+    #     the chart is a little larger and the written summary a little narrower.
     #     (A key of full names can't be built: the chart's data points are bare values, and the names come from the chart's own
     #     set-up function, which only works on a chart; pointed at a list it stopped the game.)
     LBL14 = 'c130da957920c8a4486a0ad0beb61e0b'
@@ -641,7 +643,8 @@ def ui_trees():
             for rid, r in p.refs.items():
                 sdx = p.sd(r)
                 if sdx and sdx['data'].get('LabelsTemplate', {}).get('m_AssetGUID') == LBL14:
-                    r['data']['m_Classes'] = r['data']['m_Classes'] + ['ctrl-perf-chart']; m += 1
+                    if c.startswith('PlayerPerformanceDataTile'): r['data']['m_Classes'] = r['data']['m_Classes'] + ['ctrl-perf-chart']
+                    m += 1
                     if c == 'PlayerPerformanceDataTile_8x4': sdx['data']['SpiderChartRadiusPercentage'] = 30.0
         p = trees['PlayerPerformanceDataTile_8x4']
         graph = [rid for rid, r in p.refs.items() if p.sd(r) and p.sd(r)['data'].get('name') == 'Graph']
@@ -652,6 +655,61 @@ def ui_trees():
             t.save(); [x.save() for x in trees.values()]; print('performance data: full abbreviations on the charts')
         else: print('SKIP: performance data charts are not the layout this was written for', n, m, len(frame))
     else: print('SKIP: no performance data chart')
+    # 12. Data Hub. Scatter tiles (Key Findings, Team and Player Analytics, the profile's Performance tab) say what they plot:
+    #     the vertical axis's stat above the chart and the horizontal one's below it (graph.YaxisData / XaxisData, as the
+    #     Data Hub's full-size chart labels its axes), and the competition line shrinks to a caption to make room. Hovering a
+    #     dot shows the player or team with both stats and their values (the full-size chart's tooltip rows), not just a
+    #     name. Team and Player Analytics lay their visuals out three to a row across the screen, not six small squares
+    #     in a line with the rest of the screen empty.
+    if 'ScatterGraphTile_4x4' in objs:
+        t = Tree(objs['ScatterGraphTile_4x4'])
+        title = t.named('Title'); chart = t.named('scatter_chart')
+        if len(title) == 1 and len(chart) == 1:
+            box = t.refs[chart[0]]['data']['m_Parent']['rid']; kids = t.refs[box]['data']['m_Children']
+            t.refs[title[0]]['data']['m_Classes'] = [c for c in t.refs[title[0]]['data']['m_Classes'] if c != 'heading-md'] + ['body-sm', 'global-text-secondary', 'ctrl-scatter-caption']
+            t.refs[chart[0]]['data']['m_RuleIndex'] = -1            # its fixed 132px height and margin move to the stylesheet
+            t.refs[chart[0]]['data']['m_Classes'] = t.refs[chart[0]]['data']['m_Classes'] + ['ctrl-scatter-chart']
+            for path, cls, after in (('graph.YaxisData.StatNameLabel', 'ctrl-scatter-axis--y', False),
+                                     ('graph.XaxisData.StatNameLabel', 'ctrl-scatter-axis--x', True)):
+                a = t.clone(t, title[0], box, 1710016001, classes=['body-sm', 'global-text-secondary', 'ctrl-scatter-axis', cls])
+                ad = t.sd(t.refs[a])['data']; ad['name'] = 'CtrlAxis'
+                ad['TextBinding'] = {'m_kind': 1, 'm_direct': {'Path': {'m_path': path}, 'Nullable': 0},
+                                     'm_visualFunction': {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}}
+                ad['DebugDisplay'] = path
+                i = [k['rid'] for k in kids].index(chart[0]); kids.insert(i + 1 if after else i, {'rid': a})
+            t.save(); print('data hub: scatter tiles name their axes')
+        else: print('SKIP: scatter tile layout', len(title), len(chart))
+    if 'ScatterChartPlayerTeamSimpleGeometryTooltip' in objs and 'ScatterChartPlayerTeamGeometryTooltip' in objs:
+        t = Tree(objs['ScatterChartPlayerTeamSimpleGeometryTooltip']); g = Tree(objs['ScatterChartPlayerTeamGeometryTooltip'])
+        comp = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_FullTypeName', '').endswith('ComponentElement')]
+        def plots(rid):                         # a text showing a dot's value (vf['fraction', 'data.ScatterChartData.GraphPoint?'])
+            x = g.sd(g.refs[rid]); tb = (x or {}).get('data', {}).get('TextBinding') or {}
+            return b'GraphPoint' in bytes(tb.get('m_visualFunction', {}).get('m_inputs', {}).get('m_variable', {}).get('m_argumentBytes', []))
+        rows = [rid for rid, r in g.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'UnityEngine.UIElements.VisualElement'
+                and len(r['data'].get('m_Children', [])) == 2 and all(any(plots(k2['rid']) for k2 in g.refs[k['rid']]['data'].get('m_Children', []))
+                                                                    for k in r['data']['m_Children'])]
+        if len(comp) == 1 and len(rows) == 1:
+            new = t.clone(g, rows[0], comp[0], 1710016101, classes=['row-direction-normal', 'ctrl-scatter-tip'])
+            t.refs[comp[0]]['data']['m_Children'].append({'rid': new})
+            for col in t.refs[new]['data']['m_Children']:
+                t.refs[col['rid']]['data']['m_Classes'] = ['ctrl-scatter-tip__stat']
+                for k in t.refs[col['rid']]['data']['m_Children']:
+                    kd = t.sd(t.refs[k['rid']])['data']; tb = kd['TextBinding']
+                    args = bytes(tb['m_visualFunction']['m_inputs']['m_variable']['m_argumentBytes'])
+                    for nm, path in ((b'xName', 'graph.XaxisData.StatNameLabel'), (b'yName', 'graph.YaxisData.StatNameLabel')):
+                        if args.endswith(nm):          # the full-size chart passes the axis names in as xName / yName
+                            kd['TextBinding'] = {'m_kind': 1, 'm_direct': {'Path': {'m_path': path}, 'Nullable': 0},
+                                'm_visualFunction': {'m_target': {'m_guid': ''}, 'm_inputs': {'m_variable': {'m_argumentBytes': []}}, 'm_outputs': {'m_variable': {'m_argumentBytes': []}}}}
+            t.save(); print('data hub: scatter dot tooltips show both stats')
+        else: print('SKIP: scatter tooltip layout', len(comp), len(rows))
+    for blk in ('TeamAnalyticsBlock_20x8', 'PlayerAnalyticsBlock_20x8'):
+        if blk not in objs: print('SKIP: no', blk); continue
+        t = Tree(objs[blk]); n = 0
+        for rid, r in t.refs.items():
+            if (r.get('data') or {}).get('m_FullTypeName', '').endswith('GridSelector'):
+                t.sd(r)['data'].update({'Columns': 3, 'DynamicColumnsNumber': 0, 'DynamicElementSize': 1, 'FixedElementSize': 0.0}); n += 1
+        if n == 1: t.save(); print('data hub:', blk, 'three visuals to a row')
+        else: print('SKIP:', blk, n)
     # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen, and spread to fill the
     #    table's width (the Squad screen's ResizeColumnWidthsToFit). FM saves a changed layout as a "Copy of ..." view, which stays in
     #    the view dropdown (Planning) for next time; the dropdown itself opens on Planning.

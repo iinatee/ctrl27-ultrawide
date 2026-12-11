@@ -929,9 +929,15 @@ Tooltip .attributes-key-ip {
   -unity-text-generator: standard;
 }
 
-/* Performance Data (player profile tile, Performance tab): a chart shows each stat's abbreviation in full on one line (the
-   layout patch removed its 55px cap). */
-.ctrl-perf-chart .spider-chart-label-name {
+/* Spider chart labels (SpiderChartColourGradedLabel_14px_Short): FM's 55px cap on a stat's name, moved here from the
+   template (layout patch) so the player profile's Performance Data chart can show its abbreviations in full. Everywhere
+   else, the Data Hub's radars included, the cap stands: their labels are placed for it. */
+.spider-chart-label-name.spider-chart-comparison-label--truncate {
+  max-width: 55px;
+}
+
+.ctrl-perf-chart .spider-chart-label-name.spider-chart-comparison-label--truncate {
+  max-width: none;
   overflow: visible;
   text-overflow: clip;
 }
@@ -1079,4 +1085,40 @@ Tooltip .attributes-key-ip {
 
 .data_display-graphs-bar_chart-bar.form_bar_range_90_to_100 {
   background-color: #23874b;
+}
+
+/* Data Hub scatter tiles: the stat on each axis (layout patch), the vertical axis's above the chart and the horizontal
+   axis's below it at the right; the competition line above them is a caption, and the chart gives up a little height. */
+.ctrl-scatter-caption {
+  margin-bottom: 4px;
+}
+
+.ctrl-scatter-chart {
+  flex-shrink: 0;
+  height: 110px;
+  margin-bottom: 2px;
+}
+
+.ctrl-scatter-axis {
+  -unity-font-style: bold;
+  color: var(--global-text-primary);
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctrl-scatter-axis--x {
+  -unity-text-align: middle-right;
+  margin-bottom: 8px;
+}
+
+/* the tooltip on a dot: both stats and their values under the player or team */
+.ctrl-scatter-tip {
+  margin-top: 8px;
+}
+
+.ctrl-scatter-tip .ctrl-scatter-tip__stat {
+  margin-right: 16px;
+  max-width: 220px;
 }
