@@ -225,7 +225,7 @@ def rebuilt_views(views, col, setview):
     sel_tail = [('player-instructions', 36, 32), ('name', 170, 140, 1.0), ('positions', 120, 100), ('inf-team', 50, 40),
         ('tactical-effectiveness-gauge', 80, 70), ('condition', 44, 40), ('sharpness', 44, 40), ('fatigue-icon', 50, 44),
         ('morale-icon-only', 46, 40), ('overall-injury-risk', 100, 96), ('form-with-value', 110, 110), ('average-rating', 64, 56),
-        ('apps', 50, 44), ('overall-goals', 44, 40), ('expected-goals', 50, 46), ('overall-assists', 44, 40), ('expected-assists', 50, 46),
+        ('stats-overall-appearances', 55, 50), ('overall-goals', 44, 40), ('expected-goals', 50, 46), ('overall-assists', 44, 40), ('expected-assists', 50, 46),
         ('match-load', 70, 64), ('stats-last-match-rating', 92, 80)]
     build('TacticTeamSelectionTableViewOverviewSelectionInfo', [('overview-position', 80, 60), ('ip-role', 92, 80), ('oop-role', 92, 80),
         ('tactic-ability', 90, 80)] + sel_tail)
@@ -233,12 +233,13 @@ def rebuilt_views(views, col, setview):
         ('role-ability', 90, 80)] + sel_tail)
     # Both (two pitches, In and Out of Possession side by side) leaves the table about 1,200 wide, not the ~1,560 the shared
     # columns need, so names were cut to an initial and every heading shortened. Its own set: both picked positions, ability
-    # and fit, readiness (condition, sharpness, fatigue, morale, risk, match load) and form. Season totals, natural positions
+    # and fit, readiness (condition, sharpness, fatigue, morale, risk, match load), form and appearances. Goals, xG, natural positions
     # and player instructions are on the single-pitch views.
     build('TacticTeamSelectionTableViewBothSelectionInfo', [('ip-position', 80, 76), ('oop-position', 80, 76),
-        ('tactic-ability', 90, 80), ('name', 170, 160, 1.0), ('inf-team', 50, 44), ('tactical-effectiveness-gauge', 80, 70),
+        ('tactic-ability', 90, 80), ('name', 160, 150, 1.0), ('inf-team', 46, 44), ('tactical-effectiveness-gauge', 80, 70),
         ('condition', 44, 40), ('sharpness', 44, 40), ('fatigue-icon', 44, 40), ('morale-icon-only', 40, 36),
-        ('overall-injury-risk', 96, 90), ('form-with-value', 110, 110), ('average-rating', 64, 56), ('match-load', 70, 64),
+        ('overall-injury-risk', 92, 88), ('form-with-value', 110, 110), ('average-rating', 64, 56),
+        ('stats-overall-appearances', 55, 50), ('match-load', 70, 64),
         ('stats-last-match-rating', 92, 80)])
     build('TacticTeamSelectionTableViewOverviewFitness', [('overview-position', 80, 60), ('ip-role', 92, 80), ('oop-role', 92, 80),
         ('name', 200, 150, 2.0), ('positions', 140, 100, 1.0), ('inf-team', 50, 40), ('condition', 44, 40), ('sharpness', 44, 40),
