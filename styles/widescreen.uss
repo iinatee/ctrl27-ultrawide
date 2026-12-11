@@ -1132,3 +1132,17 @@ Tooltip .attributes-key-ip {
   margin-right: 16px;
   max-width: 320px;
 }
+
+/* Processing (Continue): a passed day closed up over 0.45s with an ease in and out, which read as slow and then sudden.
+   It now closes in 0.3s and slows into place (ease-out), and today's gold arrives at the same pace. Opening stays instant
+   (CTRL 27's note: the game reuses the day tiles after a week change, and an eased opening made them all grow back at once). */
+.ctrl-processing-day-mode .ctrl-processing-day__upcoming.calendar-day-passed {
+  transition-duration: 0.3s, 0.2s;
+  transition-timing-function: ease-out-cubic, ease-out;
+}
+
+.ctrl-processing-day-mode .ctrl-processing-day .calendar-day-current .ctrl-processing-day__weekday,
+.ctrl-processing-day-mode .ctrl-processing-day .calendar-day-current .ctrl-processing-day__date {
+  transition-duration: 0.3s;
+  transition-timing-function: ease-out-cubic;
+}

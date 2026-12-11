@@ -1,7 +1,7 @@
 """ctrl27-ultrawide installer.
 
 Installs, updates or removes the add-on:
-  1. copies widescreen.uss into the CTRL 27 skin and adds its @import line to main.uss
+  1. copies widescreen.uss into the CTRL 27 skin and adds its @import line to main.uss; headings use FM's built-in font
   2. backs up FM's four layout files, patches them (patch_bundles.py) and copies the patched files into the game
   3. backs up the game's catalog.bin and turns off its load-time CRC check for the bundles skins have changed
 
@@ -171,6 +171,38 @@ def install_styles(skin):
     say('  Stylesheet installed and added to main.uss.')
 
 
+# CTRL 27's heading font is a TTF in the skin folder. FM can't prepare a skin TTF for Unity's background text jobs, so every
+# heading drawn in it is shaped on the main thread and logs a warning with a stack trace, which adds hitches on every screen
+# change (Continue most of all). The add-on switches headings back to FM's own heading font (FM Universe), which is built in.
+FONT_RE = re.compile(r'^(\s*)(--typography-family-thematic:\s*url\("fonts/CTRLThematic[^;]*;)\s*$')
+FONT_MARK = '/* ctrl27-ultrawide: FM\'s heading font */ /* '
+
+
+def install_font(skin):
+    theme = os.path.join(skin, 'styles', 'theme.uss')
+    if not os.path.exists(theme): return
+    raw = open(theme, 'rb').read(); nl = '\r\n' if b'\r\n' in raw else '\n'
+    lines = raw.decode('utf-8-sig').split(nl); n = 0
+    for i, l in enumerate(lines):
+        m = FONT_RE.match(l)
+        if m: lines[i] = m.group(1) + FONT_MARK + m.group(2) + ' */'; n += 1
+    if n:
+        bak = theme + '.before-ctrl27-ultrawide'
+        if not os.path.exists(bak): shutil.copyfile(theme, bak)
+        open(theme, 'w', encoding='utf-8', newline='').write(nl.join(lines)); say('  Headings use FM\'s built-in font.')
+
+
+def remove_font(skin):
+    theme = os.path.join(skin, 'styles', 'theme.uss')
+    if not os.path.exists(theme): return
+    raw = open(theme, 'rb').read(); nl = '\r\n' if b'\r\n' in raw else '\n'
+    lines = raw.decode('utf-8-sig').split(nl); n = 0
+    for i, l in enumerate(lines):
+        if FONT_MARK in l and l.rstrip().endswith('*/'):
+            lines[i] = l.replace(FONT_MARK, '')[:-2].rstrip() if l.rstrip().endswith(' */') else l; n += 1
+    if n: open(theme, 'w', encoding='utf-8', newline='').write(nl.join(lines)); say('  CTRL 27\'s heading font restored.')
+
+
 def remove_styles(skin):
     main = os.path.join(skin, 'main.uss')
     if os.path.exists(main):
@@ -310,6 +342,7 @@ def main():
         if choice == '1':
             say('Installing...')
             install_styles(skin)
+            install_font(skin)
             install_layouts(game, bdir)
             install_catalog(game, bdir)
             say(); say('Done. Start Football Manager 27.')
@@ -317,6 +350,7 @@ def main():
         else:
             say('Removing...')
             remove_styles(skin)
+            remove_font(skin)
             remove_layouts(game, bdir)
             remove_catalog(game, bdir)
             say(); say('Done. The add-on has been removed.')
