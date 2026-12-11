@@ -46,6 +46,21 @@ BUNDLES = ('ui-tableviews_assets_all.bundle', 'ui-tileslayouts_assets_all.bundle
            'ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle',
            'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle')
 
+def path_vf_arg(path):
+    """a visual-function BindingPath argument"""
+    tn = b'SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]'
+    rest = bytes([len(tn)]) + tn + b'\x01' + bytes([len(path)]) + path.encode()
+    return len(rest).to_bytes(4, 'little') + rest
+
+def asset_arg(guid):
+    """a visual-function asset reference argument"""
+    tn = b'SI.VisualScripting.AssetReferenceVisualArg'
+    rest = bytes([len(tn)]) + tn + bytes([len(guid)]) + guid.encode() + b'\x01\x00\x01\x00'
+    return len(rest).to_bytes(4, 'little') + rest
+
+IS_CLUB_ARG, SELECTED_VIEW_ARG = path_vf_arg('team.IsClub'), path_vf_arg('selectedView')
+PLANNER_CLUB_VIEWS, PLANNER_NATION_VIEWS = '5ebcac017967c5848b9292843a4e90ec', '859e3709baabd5d4dbd86cdfac4b1e4e'   # SquadPlanner(International)TableViewCollection
+
 def load(name):
     return UnityPy.load(os.path.join(SRC, name))
 
@@ -301,11 +316,9 @@ def ui_trees():
     # 8. Player hover card (CTRL 27's PlayerReportPreviewTooltipContent): Positional Ability lists In Possession roles (FM set this
     #    list's InPossession variable to false, so it showed Out of Possession roles), and the attribute table highlights the key and
     #    preferable attributes for the player's best In Possession role. FM highlights attributes for the role held in the `rolemask`
-    #    variable, which the card declares but leaves empty. A remapper around the attribute table points `rolemask` straight at the
-    #    player's best role as your staff know it (Person.ScoutedBestRole: the value FM's player tables pass to their Best Role column
-    #    as `role`, the same kind of value FM's role tiles pass on as `rolemask`).
-    #    An earlier version copied the profile's role table into the card and let it select its first row; that selection carried
-    #    over from one card to the next in the Squad Planner, so some players showed another player's highlights.
+    #    variable, which the card declares but leaves empty; on the profile the role table fills it by selecting its first (best) row.
+    #    The card gets the same role table, copied from the profile's role selector, invisible (widescreen.uss), inside the attribute
+    #    table's scope, reading the player's best position and In Possession roles, and selecting its first row into `rolemask`.
     tip_name = 'PlayerReportPreviewTooltipContent'
     if tip_name in objs and objs[tip_name].read_typetree()['references']['RefIds']:
         t = Tree(objs[tip_name])
@@ -314,22 +327,60 @@ def ui_trees():
         scope = [rid for rid, r in t.refs.items() if 'ctrl-player-tooltip__table-scope' in ((r.get('data') or {}).get('m_Classes') or [])]
         remap = [rid for rid, r in t.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingRemapper' and t.sd(r)
                  and any(m.get('from') == 'positionmask' for m in t.sd(r)['data'].get('Mappings') or [])]
-        att = [k['rid'] for k in t.refs[scope[0]]['data']['m_Children']
-               if 'ctrl-player-tooltip__table' in (t.refs[k['rid']]['data'].get('m_Classes') or [])] if len(scope) == 1 else []
-        if len(vc) == 1 and remap and len(att) == 1:
+        genv = UnityPy.load(os.path.join(SRC, 'ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle'))
+        rs = objects_by_name(genv).get('role_selector-large')
+        st = Tree(rs) if rs else None
+        table = [rid for rid, r in st.refs.items() if st.sd(r) and st.sd(r)['data'].get('name') == 'RoleTable'] if st else []
+        if len(vc) == 1 and len(scope) == 1 and remap and len(table) == 1 and \
+                st.sd(st.refs[table[0]])['data']['Binding']['m_direct']['Path']['m_path'] == 'Person.PositionalAbilitiesRoleTable':
             # (a) In Possession roles in the Positional Ability list
             v = t.refs[vc[0]]['data']; v['m_Properties'][0]['value'] = '{InPossession}{Bool|1|}'
             vsd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == v['m_Id'] and 'ValueVariables' in (r.get('data') or {})]
             for x in vsd[0]['data']['ValueVariables']:
                 if x['m_name'] == 'InPossession': x['m_scopeValue']['m_serializedData'] = 'Bool|1|'
-            # (b) the attribute table inside a remapper (a copy of the card's positional remapper element, without its children)
-            #     that sets rolemask to the player's best role
-            src_el = t.refs[remap[0]]
+            # (b) the best In Possession role into the attribute table's rolemask: a remapper supplying the best position and
+            #     In Possession, holding a copy of the profile's role table that selects its first row into rolemask
+            src_el = t.refs[remap[0]]; el = copy.deepcopy(src_el); sd = copy.deepcopy(t.sd(src_el))   # the element alone, no children
+            w, srid, uid = t.rid(), t.rid(), t.uid(1710008001)
+            el['rid'] = w; el['data'].update({'m_Id': uid, 'm_Parent': {'rid': scope[0]}, 'm_Children': [], 'm_SerializedData': {'rid': srid},
+                                              'm_RuleIndex': -1, 'm_Classes': ['ctrl-player-tooltip__best-role']})
+            sd['rid'] = srid; sd['data']['uxmlAssetId'] = uid
+            t.R.extend([el, sd]); t.refs[w] = el; t.refs[srid] = sd
+            wsd = t.sd(t.refs[w])['data']
+            wsd['name'] = 'CtrlTooltipBestRole'
+            # the profile role selector's own context for its role table (player, report, team), with the position it would select
+            # (positionmask, and selectedPositionMask which the selector maps onto it) pointing straight at the player's best position
+            rs_map = [c for c in st.sd(st.refs[[rid for rid, r in st.refs.items() if (r.get('data') or {}).get('m_FullTypeName') == 'SI.UI.ComponentElement'][0]])['data']['m_components']
+                      if 'Mappings' in (st.refs[c['rid']].get('data') or {})]
+            maps = [copy.deepcopy(m) for m in st.refs[rs_map[0]['rid']]['data']['Mappings'] if m['from'] != 'selectedPositionMask']
+            pos = {'m_serialisedType': 0, 'to': {'m_path': 'Player.BestPositionMask'}, 'type': {'id': 0}}
+            wsd['Mappings'] = maps + [dict(copy.deepcopy(pos), **{'from': 'positionmask'}), dict(copy.deepcopy(pos), **{'from': 'selectedPositionMask'})]
+            # In Possession as a variable of the attribute table's scope, as the profile's selector and the card's own role list have it
+            tv = [r for r in t.R if (r.get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.BindingVariablesComponent'
+                  and r['data']['m_Parent']['rid'] == scope[0]]
+            tvd = [r for r in t.R if (r.get('data') or {}).get('uxmlAssetId') == tv[0]['data']['m_Id'] and 'ValueVariables' in r['data']]
+            tv[0]['data']['m_Properties'][0]['value'] += ',{InPossession}{Bool|1|},{ctrlbestrole}{Null}'
+            tvd[0]['data']['ValueVariables'] += [{'m_name': 'InPossession', 'm_scopeValue': {'m_serializedData': 'Bool|1|'}},
+                                                 {'m_name': 'ctrlbestrole', 'm_scopeValue': {'m_serializedData': 'Null'}}]
+            tb = t.clone(st, table[0], w, 1710008011, classes=['ctrl-player-tooltip__best-role-table'])
+            tsd = t.sd(t.refs[tb])['data']
+            tsd.update({'name': 'CtrlTooltipBestRoleTable', 'SelectionMode': 1, 'DefaultSelectFirstElement': 1, 'ClearSelectionOnListChange': 1,
+                        'ClearSelectionOnListChange_UxmlAttributeFlags': 1, 'PersistSelection': 0})
+            # The hover card is reused from one player to the next, and the table kept its selection when its list changed, so a card
+            # could keep the previous player's role, or none: the table clears its selection whenever its list changes and then
+            # selects the new first row.
+            # The role goes into a variable of its own, not `rolemask`: in the Squad Planner the hovered row's scope already has a
+            # `rolemask` (the slot's role), and when that role was the player's best the table took it as already selected and
+            # set nothing, so the card showed no highlights there. The attribute table reads it as `rolemask` through a remapper.
+            tsd['SelectedItemsBinding']['m_path'] = 'ctrlbestrole'
+            t.refs[w]['data']['m_Children'].append({'rid': tb})
+            t.refs[scope[0]]['data']['m_Children'].append({'rid': w})
+            att = [k['rid'] for k in t.refs[scope[0]]['data']['m_Children'] if 'ctrl-player-tooltip__table' in (t.refs[k['rid']]['data'].get('m_Classes') or [])]
             el2 = copy.deepcopy(src_el); sd2 = copy.deepcopy(t.sd(src_el)); r2, s2, u2 = t.rid(), t.rid(), t.uid(1710008021)
             el2['rid'] = r2; el2['data'].update({'m_Id': u2, 'm_Parent': {'rid': scope[0]}, 'm_Children': [{'rid': att[0]}], 'm_SerializedData': {'rid': s2},
                                                 'm_RuleIndex': -1, 'm_Classes': ['flex-grow-class', 'ctrl-player-tooltip__table-remap']})
             sd2['rid'] = s2; sd2['data'].update({'uxmlAssetId': u2, 'name': 'CtrlTooltipTableRole',
-                'Mappings': [{'m_serialisedType': 0, 'from': 'rolemask', 'to': {'m_path': 'Person.ScoutedBestRole'}, 'type': {'id': 0}}]})
+                'Mappings': [{'m_serialisedType': 0, 'from': 'rolemask', 'to': {'m_path': 'ctrlbestrole'}, 'type': {'id': 0}}]})
             t.R.extend([el2, sd2]); t.refs[r2] = el2; t.refs[s2] = sd2
             kids = t.refs[scope[0]]['data']['m_Children']; kids[[k['rid'] for k in kids].index(att[0])] = {'rid': r2}
             t.refs[att[0]]['data']['m_Parent'] = {'rid': r2}
@@ -447,32 +498,35 @@ def ui_trees():
                 d['Mappings'] = [m for m in ms if not (m.get('from') == 'competition' and m.get('to', {}).get('m_path') == 'comp')]; n += 1
         if n: t.save(); print('player hover card: unused competition mapping removed', n)
         else: print('SKIP: hover card competition mapping not found')
-    # 11. Performance Data charts (the player profile's tile and the Performance tab): each stat is labelled with its full name
-    #     (StatNameLabelLong, the name FM puts in the label's tooltip) instead of the abbreviation cut short to "Pr Pa...", and the
-    #     label wraps instead of truncating (widescreen.uss). On the profile tile the chart takes three fifths of the width, so
-    #     the full names have room. The label template is FM's SpiderChartColourGradedLabel_14px_Short, used only by these charts.
-    if 'SpiderChartColourGradedLabel_14px_Short' in objs and 'PlayerPerformanceDataTile_8x4' in objs:
+    # 11. Performance Data (the player profile's tile, the Performance tab): the charts show FM's stat abbreviations in full ("Pr
+    #     Passes/90", not "Pr Pa..."); the full name stays in each label's tooltip. The charts' label template
+    #     (SpiderChartColourGradedLabel_14px_Short, used only by these four charts) capped a label at 55px in its inline style; the
+    #     cap goes. On the profile tile the chart is a little larger and the written summary a little narrower (widescreen.uss).
+    #     (A key of full names can't be built: the chart's data points are bare values, and the names come from the chart's own
+    #     set-up function, which only works on a chart; pointed at a list it stopped the game.)
+    LBL14 = 'c130da957920c8a4486a0ad0beb61e0b'
+    charts = ('PlayerPerformanceDataTile_8x4', 'PlayerPerformanceDataTile_4x4', 'SpiderGraph-large', 'SpiderGraph-hero')
+    if 'SpiderChartColourGradedLabel_14px_Short' in objs and all(c in objs for c in charts):
         t = Tree(objs['SpiderChartColourGradedLabel_14px_Short']); n = 0
         for rid, r in t.refs.items():
-            d = r.get('data') or {}; s = t.sd(r)
-            if s and s['data'].get('name') == 'Label' and s['data'].get('TextBinding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'binding.StatNameLabel':
-                s['data']['TextBinding']['m_direct']['Path']['m_path'] = 'binding.StatNameLabelLong'
-                d['m_Classes'] = [c for c in d['m_Classes'] if c != 'spider-chart-comparison-label--truncate'] + ['ctrl-spider-label-long']
-                d['m_RuleIndex'] = -1          # its inline style capped the label at 55px; widescreen.uss sizes it instead
-                n += 1
-        p = Tree(objs['PlayerPerformanceDataTile_8x4']); m = 0
-        for rid, r in p.refs.items():
-            s = p.sd(r)
-            if s and s['data'].get('name') == 'Graph' and 'ctrl-perf-graph' not in r['data']['m_Classes']:
-                r['data']['m_Classes'] = r['data']['m_Classes'] + ['ctrl-perf-graph']; m += 1
-        graph = [rid for rid, r in p.refs.items() if 'ctrl-perf-graph' in ((r.get('data') or {}).get('m_Classes') or [])]
-        if n == 1 and m == 1:
-            row = p.refs[graph[0]]['data']['m_Parent']['rid']
-            for k in p.refs[row]['data']['m_Children']:
-                kr = p.refs[k['rid']]; ks = p.sd(kr)
-                if ks and ks['data'].get('name') == 'Frame': kr['data']['m_Classes'] = kr['data']['m_Classes'] + ['ctrl-perf-summary']
-            t.save(); p.save(); print('performance data: full stat names, wider chart')
-        else: print('SKIP: performance data chart is not the layout this was written for', n, m)
+            d = r.get('data') or {}; sdx = t.sd(r)
+            if sdx and sdx['data'].get('name') == 'Label' and sdx['data'].get('TextBinding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'binding.StatNameLabel':
+                d['m_RuleIndex'] = -1; n += 1          # the 55px cap
+        trees = {c: Tree(objs[c]) for c in charts}; m = 0
+        for c, p in trees.items():
+            for rid, r in p.refs.items():
+                sdx = p.sd(r)
+                if sdx and sdx['data'].get('LabelsTemplate', {}).get('m_AssetGUID') == LBL14:
+                    r['data']['m_Classes'] = r['data']['m_Classes'] + ['ctrl-perf-chart']; m += 1
+                    if c == 'PlayerPerformanceDataTile_8x4': sdx['data']['SpiderChartRadiusPercentage'] = 30.0
+        p = trees['PlayerPerformanceDataTile_8x4']
+        graph = [rid for rid, r in p.refs.items() if p.sd(r) and p.sd(r)['data'].get('name') == 'Graph']
+        frame = [k['rid'] for k in p.refs[p.refs[graph[0]]['data']['m_Parent']['rid']]['data']['m_Children']
+                 if p.sd(p.refs[k['rid']]) and p.sd(p.refs[k['rid']])['data'].get('name') == 'Frame'] if len(graph) == 1 else []
+        if n == 1 and m == 4 and len(frame) == 1:
+            p.refs[frame[0]]['data']['m_Classes'] = p.refs[frame[0]]['data']['m_Classes'] + ['ctrl-perf-summary']
+            t.save(); [x.save() for x in trees.values()]; print('performance data: full abbreviations on the charts')
+        else: print('SKIP: performance data charts are not the layout this was written for', n, m, len(frame))
     else: print('SKIP: no performance data chart')
     # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen, and spread to fill the
     #    table's width (the Squad screen's ResizeColumnWidthsToFit). FM saves a changed layout as a "Copy of ..." view, which stays in
@@ -483,8 +537,51 @@ def ui_trees():
             for rid in t.named(nm):
                 d = t.sd(t.refs[rid])['data']
                 for k in ('AllowColumnResizing', 'AllowColumnReordering', 'ResizeColumnWidthsToFit'): d[k] = 1; d[k + '_UxmlAttributeFlags'] = 1
+                # The view: the planner's tables were set up with FM's generic table set-up, which starts on the first view every
+                # time; the Squad screen's set-up (768d29bf) keeps the view you chose. It takes the club and international view
+                # collections and picks by team.IsClub; the planner has the same pair.
+                f = d['InitFunction']; b = bytes(f['m_inputs']['m_variable']['m_argumentBytes'])
+                if f['m_target']['m_guid'] == 'f93b92def36a8474fa5798233a6a3fb8' and b.endswith(SELECTED_VIEW_ARG):
+                    f['m_target']['m_guid'] = '768d29bff4c96cd41a5f78bb474ed399'
+                    f['m_inputs']['m_variable']['m_argumentBytes'] = list(b'\x04' + IS_CLUB_ARG + asset_arg(PLANNER_CLUB_VIEWS)
+                                                                          + asset_arg(PLANNER_NATION_VIEWS) + SELECTED_VIEW_ARG)
                 n += 1
-        if n == 2: t.save(); print('squad planner: columns resizable, movable, fill the width')
+        # The view dropdown: its choices came from a function (1b87a317) that picks the club or international collection, and it
+        # opened on Planning every time. The Squad screen's dropdown fills its choices with 81a2eecd from one collection and
+        # comes back on the view you last chose; the planner's dropdown does the same now, with the club planner views (an
+        # international squad planner would list these too).
+        for rid, r in t.refs.items():
+            dd = r.get('data') or {}
+            if dd.get('m_TemplateAlias') == 'TableViewDropdown':
+                for o in dd['m_SerializedDataOverride']:
+                    od = t.refs[o['m_SerializedData']['rid']]['data']
+                    bc = od.get('BindChoicesFunction')
+                    if bc and bc['m_target']['m_guid'] == '1b87a3175f1d8794db42ca1543405a97':
+                        bc['m_target']['m_guid'] = '81a2eecdc832bd0499ca2c24a003cf46'
+                        bc['m_inputs']['m_variable']['m_argumentBytes'] = list(b'\x01' + asset_arg(PLANNER_CLUB_VIEWS))
+                        print('squad planner: view dropdown keeps the chosen view')
+        # Position view: under the table, the squad's position issues (the list on FM's Squad Planner portal tile: each issue with
+        # its position icon, position and FM's explanation), so the space below a short player list is used. Copied from
+        # SquadPlannerTile_8x4: its heading (the count of issues), the list, and the no-issues line; the list shows every issue
+        # in a column instead of the first three in a row.
+        tile = Tree(objs['SquadPlannerTile_8x4']) if 'SquadPlannerTile_8x4' in objs else None
+        sib = t.named('Siblock'); tbl = t.named('Table')
+        hdr = [rid for rid, r in tile.refs.items() if tile.sd(r) and (tile.sd(r)['data'].get('TextBinding') or {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'Team.Manager.SquadPlanner.OverviewIssuesHeader'] if tile else []
+        has = tile.named('SIVisible-HasPositionIssues') if tile else []; none_ = tile.named('SIVisible-NoPositionIssues') if tile else []
+        if n == 2 and len(sib) == 1 and len(tbl) == 1 and len(hdr) == 1 and len(has) == 1 and len(none_) == 1:
+            box, _ = t.add_ve(sib[0], ['ctrl-planner-issues'], 'CtrlPlannerIssues', 1710010001)
+            kids = t.refs[sib[0]]['data']['m_Children']; kids.insert([k['rid'] for k in kids].index(tbl[0]) + 1, {'rid': box})
+            for src, cls in ((hdr[0], ['heading-sm', 'ctrl-planner-issues__title']), (has[0], ['ctrl-planner-issues__list-frame']),
+                             (none_[0], ['ctrl-planner-issues__none'])):
+                t.refs[box]['data']['m_Children'].append({'rid': t.clone(tile, src, box, 1710010011, classes=cls)})
+            lists = [rid for rid in t.refs if (t.refs[rid].get('data') or {}).get('m_FullTypeName') == 'SI.Bindable.StreamedObjectList'
+                     and t.sd(t.refs[rid]) and t.sd(t.refs[rid])['data'].get('Binding', {}).get('m_direct', {}).get('Path', {}).get('m_path') == 'Team.Manager.SquadPlanner.OverviewIssuesDetails']
+            for rid in lists:
+                d = t.sd(t.refs[rid])['data']; d.update({'Truncate': 0, 'ScrollViewMode': 0}); d['FixedElementSize'] = 52.0
+                t.refs[rid]['data']['m_Classes'] = ['ctrl-planner-issues__list']
+            print('squad planner: position issues under the table', len(lists))
+        else: print('SKIP: squad planner position issues', n, len(sib), len(tbl), len(hdr), len(has), len(none_))
+        if n == 2: t.save(); print('squad planner: columns resizable, movable, fill the width, remember the view')
         else: print('SKIP: squad planner tables not found')
     else: print('SKIP: no RecruitmentSquadPlannerTableBlock')
     save(env, name)
