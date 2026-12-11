@@ -737,6 +737,9 @@ def ui_trees():
                 x = t.sd(r)['data']
                 if x.get('DynamicColumnsNumber') == 1 and x.get('FixedElementSize') == 312.0:
                     x['FixedElementSize'] = 332.0; x['StretchElements'] = 1; x['StretchElements_UxmlAttributeFlags'] = 1; n += 1
+            if d.get('m_FullTypeName', '').endswith('SIScrollView'):
+                x = t.sd(r)['data']             # Team's page moved 450 per wheel notch (top to bottom in one); Player's uses the default
+                if x.get('mouseWheelScrollSize') == 450.0: x['mouseWheelScrollSize'] = 0.0; x['mouseWheelScrollSize_UxmlAttributeFlags'] = 0
         if n == 1: t.save(); print('data hub:', blk, 'rows fit the page')
         else: print('SKIP:', blk, 'grid layout', n)
     # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen, and spread to fill the
