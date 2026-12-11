@@ -724,6 +724,21 @@ def ui_trees():
                 tb['m_direct']['Path']['m_path'] = 'polygonobservation.PerformanceSummaryExtended'; n += 1
         if n == 2: t.save(); print('data hub: key findings radars larger, extended summary')
         else: print('SKIP: SpiderGraph-hero layout', n)
+    # Team and Player Analytics: FM works out how many tiles fit on a row as the width over 312, the tile alone, but each tile
+    # also takes a gap of about 20 beside it, so at some widths the last tile of every row hangs off the right edge (on a
+    # 3440 screen, 7 to a row where 6.7 fit). The count now uses the tile and its gap (332), and the tiles stretch to fill
+    # the row, so a row is always as wide as the page and never wider.
+    for blk in ('TeamAnalyticsBlock_20x8', 'PlayerAnalyticsBlock_20x8'):
+        if blk not in objs: print('SKIP: no', blk); continue
+        t = Tree(objs[blk]); n = 0
+        for rid, r in t.refs.items():
+            d = r.get('data') or {}
+            if d.get('m_FullTypeName', '').endswith('GridSelector'):
+                x = t.sd(r)['data']
+                if x.get('DynamicColumnsNumber') == 1 and x.get('FixedElementSize') == 312.0:
+                    x['FixedElementSize'] = 332.0; x['StretchElements'] = 1; x['StretchElements_UxmlAttributeFlags'] = 1; n += 1
+        if n == 1: t.save(); print('data hub:', blk, 'rows fit the page')
+        else: print('SKIP:', blk, 'grid layout', n)
     # 7. Squad Planner: columns can be resized and moved by dragging their headers, as on the Squad screen, and spread to fill the
     #    table's width (the Squad screen's ResizeColumnWidthsToFit). FM saves a changed layout as a "Copy of ..." view, which stays in
     #    the view dropdown (Planning) for next time; the dropdown itself opens on Planning.
